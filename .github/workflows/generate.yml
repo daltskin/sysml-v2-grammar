@@ -180,12 +180,28 @@ jobs:
             echo "exists=false" >> "$GITHUB_OUTPUT"
           fi
 
+      - name: Read release notes from CHANGELOG.md
+        id: notes
+        env:
+          VERSION: ${{ steps.meta.outputs.version }}
+        run: |
+          # The section of this version, without its heading; empty when there is none.
+          {
+            echo "changes<<CHANGELOG_EOF"
+            awk -v heading="## [$VERSION]" '
+              index($0, heading) == 1 { found = 1; next }
+              found && /^## / { exit }
+              found { print }
+            ' CHANGELOG.md
+            echo "CHANGELOG_EOF"
+          } >> "$GITHUB_OUTPUT"
+
       - name: Create GitHub Release
         if: steps.check.outputs.exists == 'false'
         uses: softprops/action-gh-release@a06a81a03ee405af7f2048a818ed3f03bbf83c7b  # v2.5.0
         with:
           tag_name: v${{ steps.meta.outputs.version }}
-          name: SysML v2 Grammar v${{ steps.meta.outputs.version }}
+          name: KerML and SysML v2 Grammar v${{ steps.meta.outputs.version }}
           body: |
             ## SysML v2 ANTLR4 Grammar v${{ steps.meta.outputs.version }}
 
@@ -207,6 +223,8 @@ jobs:
             - `sysml-v2-sdks-${{ steps.meta.outputs.version }}.zip` —
               generated ANTLR4 source SDKs of the SysML and the KerML grammar
               for every official target bundled with this release
+
+            ${{ steps.notes.outputs.changes }}
           files: |
             ${{ steps.archive.outputs.path }}
             .build/releases/sysml-v2-sdks-${{ steps.meta.outputs.version }}.zip

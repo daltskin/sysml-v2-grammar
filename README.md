@@ -36,9 +36,12 @@ pinned toolchain. This repo exposes that directly, for the SysML and the KerML
 grammar alike: each target's folder holds one folder per grammar, `sysml/`
 (`SysMLv2Lexer`/`SysMLv2Parser`) and `kerml/` (`KerMLLexer`/`KerMLParser`), and
 `manifest.json` names each grammar's folder and files. The grammars share rule
-names, so they are kept apart: in one Go package or PHP namespace their context
-classes would clash. Earlier releases had the SysML files directly in each
-target's folder; they are now in its `sysml/` folder.
+names, so they are kept apart: in one Go package their context classes would
+clash. PHP namespaces do not follow folders, so the PHP files of each grammar
+also have a namespace of their own, `SysML\` and `KerML\` (ANTLR's `-package`,
+set by `sdk_packages` in `scripts/config.json`). Earlier releases had the SysML
+files directly in each target's folder, and in PHP in the global namespace; the
+[CHANGELOG](CHANGELOG.md) describes the migration.
 
 ```bash
 make sdk                 # Generate every ANTLR4 target under .build/sdks/
@@ -187,8 +190,8 @@ productions:
 | `release_repo` | GitHub repo for the OMG spec |
 | `bnf_files` | Paths to KerML and SysML KEBNF files |
 | `patch_file` | The post-generation patches, by fix number (`scripts/patches.json`) |
-| `sysml` | The SysML grammar: `output` (parser and lexer grammars, patch documentation) and `options` (grammar and lexer names, root rule). Its patches are those of `patch_file` whose `language` list names `sysml` |
-| `kerml` | The KerML grammar: `output` and `options` as for `sysml`, from the same `release_tag`. Its patches are those whose `language` list names `kerml` |
+| `sysml` | The SysML grammar: `output` (parser and lexer grammars, patch documentation), `options` (grammar and lexer names, root rule) and `sdk_packages` (its package or namespace per SDK target that needs one, passed as ANTLR's `-package`). Its patches are those of `patch_file` whose `language` list names `sysml` |
+| `kerml` | The KerML grammar: `output`, `options` and `sdk_packages` as for `sysml`, from the same `release_tag`. Its patches are those whose `language` list names `kerml` |
 
 ## CI / CD
 
@@ -196,7 +199,7 @@ The `generate.yml` workflow runs on every push and PR to `main`:
 
 1. **Lint** — Python, YAML, Actions linting + security audit + grammar drift check
 2. **Test** — Compile grammar, parse examples, run conformance, build contribution, and generate the all-language SDK archive
-3. **Release** — Publishes a GitHub Release with the contribution zip and the all-language SDK zip (main branch only)
+3. **Release** — Publishes a GitHub Release with the contribution zip and the all-language SDK zip, its notes including the version's section of [CHANGELOG.md](CHANGELOG.md) (main branch only)
 
 The ANTLR4 JAR is downloaded and SHA256-verified automatically on first use.
 
@@ -211,7 +214,7 @@ rather than reporting that the grammar is up to date.
 
 ## Current Spec Version
 
-- **Grammar version**: `2026.09.1`
+- **Grammar version**: `2026.09.2`
 - **OMG release**: `2026-09.1`
 - **Source**: [Systems-Modeling/SysML-v2-Release](https://github.com/Systems-Modeling/SysML-v2-Release/tree/2026-09.1)
 

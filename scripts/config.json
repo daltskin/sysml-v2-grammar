@@ -1,6 +1,6 @@
 {
   "release_tag": "2026-09.1",
-  "grammar_version": "2026.09.1",
+  "grammar_version": "2026.09.2",
   "release_repo": "Systems-Modeling/SysML-v2-Release",
   "bnf_files": {
     "kerml": "bnf/KerML-textual-bnf.kebnf",
@@ -17,6 +17,9 @@
       "root_rule": "rootNamespace",
       "grammar_name": "SysMLv2Parser",
       "lexer_name": "SysMLv2Lexer"
+    },
+    "sdk_packages": {
+      "PHP": "SysML"
     }
   },
   "kerml": {
@@ -29,6 +32,9 @@
       "root_rule": "rootNamespace",
       "grammar_name": "KerMLParser",
       "lexer_name": "KerMLLexer"
+    },
+    "sdk_packages": {
+      "PHP": "KerML"
     }
   }
 }

@@ -4,7 +4,9 @@
 By default this script emits source SDKs for every target language bundled with
 the pinned ANTLR4 JAR, each with the SysML and the KerML grammar in a folder of
 its own (`<Language>/sysml/`, `<Language>/kerml/`): both grammars share rule
-names, so in one Go package or PHP namespace their context classes would clash.
+names, so in one Go package their context classes would clash. PHP namespaces do
+not follow folders, so each grammar's PHP files also get a namespace of their own
+(`sdk_packages` in config.json, passed as ANTLR's `-package`).
 A specific target can be generated with `--language`, a specific grammar with
 `--grammar`.
 
@@ -92,6 +94,11 @@ def resolve_languages(requested: list[str], supported: list[str]) -> list[str]:
     return list(dict.fromkeys(requested))
 
 
+def sdk_packages(config: dict, grammars: list[str]) -> dict[str, dict[str, str]]:
+    """Each grammar's package or namespace per target that needs one, as ANTLR's `-package`."""
+    return {grammar: config[grammar].get("sdk_packages", {}) for grammar in grammars}
+
+
 def grammar_files(config: dict, grammars: list[str]) -> dict[str, list[str]]:
     """Each grammar's lexer and parser files, relative to grammar/."""
     files: dict[str, list[str]] = {}
@@ -117,9 +124,16 @@ def count_generated_files(path: Path) -> int:
 
 
 def generate_language(
-    language: str, output_root: Path, files: dict[str, list[str]]
+    language: str,
+    output_root: Path,
+    files: dict[str, list[str]],
+    packages: dict[str, dict[str, str]] | None = None,
 ) -> tuple[int, str, str, int]:
-    """Generate one target-language SDK, each grammar in its own folder, named after it."""
+    """Generate one target-language SDK, each grammar in its own folder, named after it.
+
+    `packages` maps a grammar to its package or namespace per target; a target
+    without one gets ANTLR's default.
+    """
     # ANTLR runs from grammar/, so a relative output root is resolved first.
     language_dir = output_root.resolve() / language
     ensure_clean_dir(language_dir)
@@ -129,6 +143,7 @@ def generate_language(
         # Some targets (Go, PHP) allow only one grammar's files in a folder.
         output_dir = language_dir / grammar
         output_dir.mkdir()
+        package = (packages or {}).get(grammar, {}).get(language)
         # Run from grammar/ so ANTLR writes files directly into the target directory
         # instead of nesting another `grammar/` level in the output tree.
         cmd = [
@@ -138,6 +153,7 @@ def generate_language(
             f"-Dlanguage={language}",
             "-listener",
             "-visitor",
+            *(["-package", package] if package else []),
             "-o",
             str(output_dir),
             # A parser grammar finds its lexer's .tokens file among the generated ones.
@@ -207,7 +223,11 @@ def report_failure(language: str, stdout: str, stderr: str) -> None:
 
 
 def generate_languages(
-    languages: list[str], output_root: Path, jobs: int, files: dict[str, list[str]]
+    languages: list[str],
+    output_root: Path,
+    jobs: int,
+    files: dict[str, list[str]],
+    packages: dict[str, dict[str, str]],
 ) -> None:
     """Generate all requested SDK targets, optionally in parallel."""
     results: dict[str, int] = {}
@@ -216,7 +236,7 @@ def generate_languages(
     if jobs == 1:
         for language in languages:
             code, stdout, stderr, file_count = generate_language(
-                language, output_root, files
+                language, output_root, files, packages
             )
             if code != 0:
                 failures.append((language, code, stdout, stderr))
@@ -226,7 +246,7 @@ def generate_languages(
         with concurrent.futures.ThreadPoolExecutor(max_workers=jobs) as executor:
             future_map = {
                 executor.submit(
-                    generate_language, language, output_root, files
+                    generate_language, language, output_root, files, packages
                 ): language
                 for language in languages
             }
@@ -262,12 +282,14 @@ def write_manifest(
         "grammar_version": config["grammar_version"],
         "release_tag": config["release_tag"],
         "languages": languages,
-        # Each grammar's lexer and parser, and the folder under each language's that holds them.
+        # Each grammar's lexer and parser, the folder under each language's that holds
+        # them, and its package or namespace in the targets that have one.
         "grammars": {
             grammar: {
                 "directory": grammar,
                 "lexer": config[grammar]["options"]["lexer_name"],
                 "parser": config[grammar]["options"]["grammar_name"],
+                "packages": config[grammar].get("sdk_packages", {}),
             }
             for grammar in grammars
         },
@@ -342,7 +364,9 @@ def main() -> None:
     args = parser.parse_args()
 
     grammars = [g for g in GRAMMARS if g in args.grammar] if args.grammar else GRAMMARS
-    files = grammar_files(load_config(), grammars)
+    config = load_config()
+    files = grammar_files(config, grammars)
+    packages = sdk_packages(config, grammars)
     supported = discover_languages()
     languages = resolve_languages(args.language, supported)
     jobs = resolve_jobs(args.jobs, len(languages))
@@ -358,7 +382,7 @@ def main() -> None:
     print(f"   Output:  {args.output_root}")
     print(f"   Jobs:    {jobs}")
 
-    generate_languages(languages, args.output_root, jobs, files)
+    generate_languages(languages, args.output_root, jobs, files, packages)
 
     write_manifest(args.output_root, languages, grammars)
 
