@@ -39,9 +39,7 @@ grammar alike: each target's folder holds one folder per grammar, `sysml/`
 names, so they are kept apart: in one Go package their context classes would
 clash. PHP namespaces do not follow folders, so the PHP files of each grammar
 also have a namespace of their own, `SysML\` and `KerML\` (ANTLR's `-package`,
-set by `sdk_packages` in `scripts/config.json`). Earlier releases had the SysML
-files directly in each target's folder, and in PHP in the global namespace; the
-[CHANGELOG](CHANGELOG.md) describes the migration.
+set by `sdk_packages` in `scripts/config.json`).
 
 ```bash
 make sdk                 # Generate every ANTLR4 target under .build/sdks/
@@ -179,6 +177,47 @@ productions:
   its deviations from the standard, and those of the SysML grammar, are listed
   in [CHANGELOG.md](CHANGELOG.md).
 
+### Generating the KerML Grammar
+
+`make generate` writes both grammars; to regenerate the KerML grammar alone:
+
+```bash
+make generate-kerml                  # grammar/KerMLLexer.g4 + grammar/KerMLParser.g4
+make generate-kerml TAG=<tag>        # from another OMG release tag
+python3 scripts/generate_grammar.py --language kerml --cache   # the same, directly
+```
+
+To test it, fetch the KerML fixtures (the KerML examples and the Kernel
+Libraries of the configured release) and run its conformance suites, or the
+full `make test`, which also compiles the KerML grammar and runs its
+regressions:
+
+```bash
+make update-conformance
+python3 scripts/conformance.py --language kerml --verbose
+make test
+```
+
+To build a parser from it, generate the KerML SDKs (`.build/sdks/<Language>/kerml/`):
+
+```bash
+make sdk GRAMMAR=kerml                   # every ANTLR4 target
+make sdk GRAMMAR=kerml LANGUAGE=Python3  # one target
+```
+
+Or run ANTLR directly (`.build/antlr4.jar` is downloaded by the first `make sdk`
+or `make test`). The lexer and parser live in `grammar/`, so pass the
+output's `grammar/` folder, created first, as `-lib` for the parser to find the
+lexer's tokens:
+
+```bash
+mkdir -p out/grammar
+java -jar .build/antlr4.jar -Dlanguage=Java -o out \
+  -lib out/grammar grammar/KerMLLexer.g4 grammar/KerMLParser.g4
+```
+
+The entry rule is `rootNamespace`, the same as in the SysML grammar.
+
 ## Configuration
 
 [scripts/config.json](scripts/config.json) controls the generator:
@@ -186,7 +225,7 @@ productions:
 | Key | Description |
 |-----|-------------|
 | `release_tag` | OMG release tag (e.g., `2026-02`) |
-| `grammar_version` | Grammar version (e.g., `2026.02.0`) |
+| `grammar_version` | Grammar version (e.g., `2026.02.2`) |
 | `release_repo` | GitHub repo for the OMG spec |
 | `bnf_files` | Paths to KerML and SysML KEBNF files |
 | `patch_file` | The post-generation patches, by fix number (`scripts/patches.json`) |
@@ -218,20 +257,8 @@ rather than reporting that the grammar is up to date.
 - **OMG release**: `2026-09.1`
 - **Source**: [Systems-Modeling/SysML-v2-Release](https://github.com/Systems-Modeling/SysML-v2-Release/tree/2026-09.1)
 
-### 2026.09.0 compatibility notes
-
-- Typed ends in action bodies now parse, including the September library's
-  `Flows::messages` source and target ends. The same support applies to shared
-  non-behavior body items in states, calculations and cases.
-- This is an explicit departure from the published SysML 2.0 BNF
-  (8.2.2.9.2 and 8.2.2.17), consistent with the OMG library and the Pilot's
-  `OccurrenceUsagePrefix`. It extends the existing end-occurrence support,
-  rather than changing the downloaded library or excluding it from conformance.
-  [PR #18](https://github.com/daltskin/sysml-v2-grammar/pull/18) tracks the
-  discrepancy. Remove the compatibility alternative when the upstream BNF
-  provides the equivalent route; generation fails if the expected body rule
-  changes. See generated [Fix 54](grammar/SysML-PATCHES.md#fix-54-allow-typed-ends-in-shared-non-behavior-body-items)
-  for the evidence and regression tests.
+For compatibility notes, such as departures from the published BNF, see the
+[CHANGELOG](CHANGELOG.md).
 
 ## Versioning
 
@@ -288,6 +315,7 @@ a `grammars-v4-sysmlv2-<version>.zip` asset to each GitHub Release.
 
 ## Related Projects
 
+- [daltskin/sysml-v2-lsp](https://github.com/daltskin/sysml-v2-lsp) — SysML v2 Language Server
 - [daltskin/VSCode_SysML_Extension](https://github.com/daltskin/VSCode_SysML_Extension) — VS Code extension using this grammar
 - [antlr/grammars-v4](https://github.com/antlr/grammars-v4) — Community grammar repository (future contribution target)
 
