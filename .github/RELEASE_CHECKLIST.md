@@ -22,6 +22,7 @@ make version                # confirm the new version
 ```
 
 - [ ] Version bumped in `scripts/config.json`
+- [ ] `CHANGELOG.md` has a `## [YYYY.MM.REV]` section for the new version, with migration notes for breaking changes; the release notes include it
 
 ## 3. Update Patch.md
 
