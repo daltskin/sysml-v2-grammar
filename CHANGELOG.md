@@ -1,5 +1,26 @@
 # Changelog
 
+## [2026.09.3]
+
+### Migrating from 2026.09.2
+
+- SysML parsers must be regenerated: rule numbers change, and the SysML grammar no longer has the KerML rules it reached only through KerML's alternatives of a production SysML defines itself (`relationshipOwnedElement`, `ownedRelatedElement`, `payloadFeatureMember`, `prefixMetadataFeature`, `metadataBodyElement`, `metadataBodyFeatureMember`, `metadataBodyFeature`, `ownedMultiplicityRange`, `multiplicityBounds`).
+- Text with KerML notation in a SysML document no longer parses: `typed by`, a feature typing declared on its own, KerML elements in a relationship body (a dependency's, alias's or import's), `flow all`, and KerML features in a metadata body. SysML writes `:` or `defined by`, and a relationship body holds annotations only.
+
+### Fixed
+
+- **Breaking:** in the SysML grammar, a production the SysML KEBNF defines replaces KerML's production of the same name instead of adding its alternatives to KerML's (SysML 8.1, 8.2.2). A production only the KerML KEBNF defines stays. The KerML grammar and the lexers are unchanged: a lexical rule both define keeps the alternatives of both, so the reserved keywords of both KEBNF files stay in the SysML lexer. Generation stops with an error if a KEBNF file defines a rule twice.
+- A relationship body in SysML holds annotations only (SysML 8.2.2.2); before, a sequence of bare names (`alias R for a { x y z }`) parsed as feature typings.
+
+### Changed
+
+- Fixes 11, 12, 15, 24 and 35 are rewritten against SysML's productions, with the same effect; Fix 35 no longer removes an alternative. Fix 15 now only adds `EOF` to `rootNamespace`.
+- Fixes 18b, 18c, 18d, 18e, 19 and 21 are removed: they undid or merged the union of KerML's and SysML's alternatives, which the generator no longer makes.
+
+### Compatibility notes
+
+- A payload with a value only, with or without a name, parses, as in the SysML v2 Pilot Implementation (Fix 59): a flow's or message's payload (`flow of v = 1 from a.x to b.y;`, `flow of = 1 …`) and an accept action's payload parameter (`accept = 1;`, `accept = 1 via p;`). This is a departure from SysML 8.2.2.16, whose `PayloadFeature` has no such alternative.
+
 ## [2026.09.2]
 
 ### Migrating from 2026.09.1

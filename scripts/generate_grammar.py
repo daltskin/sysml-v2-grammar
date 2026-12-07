@@ -139,10 +139,17 @@ class KebnfParser:
             re.MULTILINE | re.DOTALL,
         )
 
+        # The names this file defines: a file defines each rule once.
+        defined_here: Set[str] = set()
+
         for match in rule_pattern.finditer(full_text):
             name = match.group(1)
             parent_type = match.group(2)
             body = match.group(3).strip()
+
+            if name in defined_here:
+                raise ValueError(f"{source}: rule {name} is defined more than once")
+            defined_here.add(name)
 
             is_lexical = bool(re.match(r"^[A-Z][A-Z_]+$", name))
 
@@ -156,11 +163,24 @@ class KebnfParser:
             # Parse the body into alternatives
             alternatives = self._parse_alternatives(body)
 
-            if name in self.rules:
-                # Merge: a rule defined again in a later file extends the
-                # earlier definition. Append alternatives.
-                existing = self.rules[name]
-                existing.alternatives.extend(alternatives)
+            if name in self.rules and is_lexical:
+                # A lexical rule defined again in a later file extends the
+                # earlier definition: the reserved keywords of both files, and
+                # rules both define alike, whose repeated alternatives the
+                # lexer generation reads once.
+                self.rules[name].alternatives.extend(alternatives)
+            elif name in self.rules:
+                # A production defined again in a later file replaces the
+                # earlier one, keeping its place in the rule order: a later
+                # file's language defines its own notation where it differs
+                # from the one it builds on.
+                self.rules[name] = GrammarRule(
+                    name=name,
+                    parent_type=parent_type,
+                    alternatives=alternatives,
+                    is_lexical=is_lexical,
+                    source=source,
+                )
             else:
                 rule = GrammarRule(
                     name=name,
