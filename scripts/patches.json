@@ -915,6 +915,7 @@
     "summary": "SysML's unreserved keywords are names",
     "description": "A reserved keyword cannot be used as a basic name (KerML 8.2.2.6), and SysML reserves the words of its list (SysML 8.2.2.1.2). The lexer has a token for each keyword of the KerML and SysML productions, so a word SysML doesn't reserve, such as `class` or `type`, would be a token no name accepts. Added an `unreservedKeyword` alternative to the `name` rule, whose alternatives the generator fills in: the lexer's keywords not in the `RESERVED_KEYWORD` production of the SysML KEBNF file. That production also lists `new`, the keyword of the constructor expression (KerML 7.4.9.3), which neither specification list names; it stays a keyword, as in the KerML grammar.",
     "comment": "Fix 44: The keywords SysML doesn't reserve are names.\nKerML 8.2.2.6: a reserved keyword cannot be used as a basic name; SysML 8.2.2.1.2 lists SysML's reserved keywords.\nThe lexer has a token for every keyword of the merged KerML and SysML productions, so name accepts the keyword tokens SysML doesn't reserve.\n{unreserved_keywords} is filled in by the generator from the RESERVED_KEYWORD production of the SysML KEBNF file alone (with `new`, KerML 7.4.9.3).",
+    "expect_once": "Fix 44: the name rule has changed; review the upstream Name production before updating this patch.",
     "replace": [
       {
         "old": "name\n    : IDENTIFIER\n    | STRING\n    ;",

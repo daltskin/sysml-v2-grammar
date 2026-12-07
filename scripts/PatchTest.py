@@ -164,7 +164,7 @@ class ApplyPatchTest(unittest.TestCase):
         self.assertEqual(record["rules"], "c")
 
     def test_placeholder_without_a_value_is_an_error(self) -> None:
-        with self.assertRaises(ValueError):
+        with self.assertRaisesRegex(ValueError, "no reserved keywords"):
             apply_patch(
                 GRAMMAR,
                 fix(replace=[{"old": "    : Z\n", "new": "{unreserved_keywords}"}]),
@@ -182,6 +182,15 @@ class ApplyPatchTest(unittest.TestCase):
 class ReservedKeywordsTest(unittest.TestCase):
     def test_reserved_keywords_of_one_file(self) -> None:
         text = "RESERVED_KEYWORD =\n    'about' | 'new'\n    | 'xor'\n\nA = 'about' B\n"
+        self.assertEqual(reserved_keywords(text, "t"), {"about", "new", "xor"})
+
+    def test_comment_lines_in_the_production_are_dropped(self) -> None:
+        # A comment at a line's start would end the production; an indented
+        # one would add its quoted words.
+        text = (
+            "RESERVED_KEYWORD =\n    'about'\n// 'skip' at the start\n"
+            "    | 'new'\n    // 'skip' indented\n    | 'xor'\n\nA = 'about' B\n"
+        )
         self.assertEqual(reserved_keywords(text, "t"), {"about", "new", "xor"})
 
     def test_file_without_reserved_keywords_is_an_error(self) -> None:

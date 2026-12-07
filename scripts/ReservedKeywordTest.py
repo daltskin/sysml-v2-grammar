@@ -21,7 +21,6 @@ import json
 import re
 import sys
 import unittest
-from pathlib import Path
 
 from antlr4 import CommonTokenStream, InputStream
 from antlr4.error.ErrorListener import ErrorListener
@@ -35,15 +34,13 @@ except ModuleNotFoundError:
     from SysMLv2Lexer import SysMLv2Lexer
     from SysMLv2Parser import SysMLv2Parser
 
-from generate_grammar import download_kebnf
+from release_kebnf import ROOT, kebnf, reserved_keywords
 
-ROOT = Path(__file__).resolve().parent.parent
-CACHE_DIR = ROOT / ".grammar-cache"
 CONFIG = json.loads((ROOT / "scripts" / "config.json").read_text())
 
 # The name positions, `{w}` for the word: declared name, short name,
-# qualified-name segment, feature-chain segment, import, alias and
-# redefinition target.
+# qualified-name segment, feature-chain segment, import, alias, typing,
+# specialization and redefinition target, and a name in an expression.
 NAME_POSITIONS = {
     "declared name": "package P {{ attribute {w}; }}",
     "short name": "package P {{ attribute <{w}> x; }}",
@@ -51,13 +48,20 @@ NAME_POSITIONS = {
     "feature chain": "package P {{ attribute a; attribute y :> a.{w}; }}",
     "import": "package P {{ private import Q::{w}; }}",
     "alias": "package P {{ alias {w} for Q; }}",
+    "typing": "package P {{ attribute x : {w}; }}",
+    "specialization": "package P {{ attribute x :> {w}; }}",
     "redefinition": "package P {{ part def D {{ attribute :>> {w}; }} }}",
+    "expression": "package P {{ attribute x = {w}; }}",
+    "argument": "package P {{ attribute x = f({w}); }}",
 }
 
 # The positions where no keyword fits: a declared name may be left out, and
-# keywords such as `def`, `ordered` and `nonunique` may follow `attribute`.
+# keywords such as `def`, `ordered` and `nonunique` may follow `attribute`;
+# an expression may be a keyword (`true`, `null`).
 NAME_ONLY_POSITIONS = {
-    key: text for key, text in NAME_POSITIONS.items() if key != "declared name"
+    key: text
+    for key, text in NAME_POSITIONS.items()
+    if key not in {"declared name", "expression", "argument"}
 }
 
 # Keyword uses of the words that change: SysML syntax where the word is a
@@ -69,24 +73,6 @@ KEYWORD_USES = (
     'package P { comment c locale "en_US" /* x */ }',
     "package P { attribute x = new T(); }",
 )
-
-
-def kebnf(bnf_key: str) -> str:
-    """The text of a configured KEBNF file, of the configured release."""
-    path = CONFIG["bnf_files"][bnf_key]
-    return download_kebnf(
-        CONFIG["release_repo"], CONFIG["release_tag"], bnf_key, path, str(CACHE_DIR)
-    )
-
-
-def reserved_keywords(text: str) -> set[str]:
-    """The words of the `RESERVED_KEYWORD` production of a KEBNF text."""
-    production = re.search(
-        r"^RESERVED_KEYWORD\s*=(.*?)(?=^\S)", text, flags=re.M | re.S
-    )
-    if production is None:
-        raise AssertionError("no RESERVED_KEYWORD production")
-    return set(re.findall(r"'([a-z]+)'", production.group(1)))
 
 
 def lexer_keywords() -> set[str]:
@@ -149,8 +135,9 @@ class ReservedKeywordTest(unittest.TestCase):
             for position, template in NAME_POSITIONS.items():
                 text = template.format(w=word)
                 with self.subTest(word=word, position=position):
-                    _, errors = parse(text)
+                    tree, errors = parse(text)
                     self.assertEqual(errors, [], text)
+                    self.assertEqual(keywords_read_as_names(tree), [word], text)
 
     def test_reserved_keyword_is_not_a_basic_name(self) -> None:
         for word in sorted(self.reserved):

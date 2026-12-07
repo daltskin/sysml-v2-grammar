@@ -26,11 +26,9 @@ Run (Python ANTLR target):
 
 from __future__ import annotations
 
-import json
 import re
 import sys
 import unittest
-from pathlib import Path
 
 from antlr4 import CommonTokenStream, InputStream
 from antlr4.error.ErrorListener import ErrorListener
@@ -43,28 +41,7 @@ except ModuleNotFoundError:
     from KerMLLexer import KerMLLexer
     from KerMLParser import KerMLParser
 
-from generate_grammar import download_kebnf
-
-ROOT = Path(__file__).resolve().parent.parent
-CACHE_DIR = ROOT / ".grammar-cache"
-
-
-def kebnf(bnf_key: str) -> str:
-    """The text of a configured KEBNF file, of the configured release."""
-    config = json.loads((ROOT / "scripts" / "config.json").read_text())
-    tag = config["release_tag"]
-    path = config["bnf_files"][bnf_key]
-    return download_kebnf(config["release_repo"], tag, bnf_key, path, str(CACHE_DIR))
-
-
-def reserved_keywords(text: str) -> set[str]:
-    """The words of the `RESERVED_KEYWORD` production of a KEBNF text."""
-    production = re.search(
-        r"^RESERVED_KEYWORD\s*=(.*?)(?=^\S)", text, flags=re.M | re.S
-    )
-    if production is None:
-        raise AssertionError("no RESERVED_KEYWORD production")
-    return set(re.findall(r"'([a-z]+)'", production.group(1)))
+from release_kebnf import kebnf, reserved_keywords
 
 
 def keywords_used(text: str) -> set[str]:

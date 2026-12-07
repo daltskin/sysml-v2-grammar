@@ -468,8 +468,11 @@ def reserved_keywords(content: str, source: str) -> Set[str]:
     """The words of the `RESERVED_KEYWORD` production of one .kebnf file.
 
     Read from the file alone: parsed with another file, the generator merges
-    both files' productions into one list.
+    both files' productions into one list. Comment lines are dropped first: a
+    comment at the start of a line would end the production there, and an
+    indented one would add its quoted words to it.
     """
+    content = re.sub(r"^[ \t]*//.*\n?", "", content, flags=re.MULTILINE)
     rules = KebnfParser().parse_file(content, source)
     if "RESERVED_KEYWORD" not in rules:
         raise ValueError(f"no RESERVED_KEYWORD production in {source}")
@@ -550,8 +553,9 @@ def apply_patch(
     An entry replaces text (`replace`, optionally by regex), removes the rules
     unreachable from `rootNamespace` (`remove_unreachable_rules`) or only
     documents a change made elsewhere (`applied`). `{count}` in its texts is
-    the number of rules removed. A placeholder of `values` in a replacement
-    text is replaced by its value; one without a value is an error.
+    the number of rules removed. `{unreserved_keywords}` in a replacement text
+    is replaced by its value in `values`, the only placeholder there is; a
+    replacement text with it and no value is an error.
     """
     values = values or {}
     prev = grammar
@@ -559,7 +563,12 @@ def apply_patch(
         item = dict(item)
         if UNRESERVED_KEYWORDS in item["new"]:
             if UNRESERVED_KEYWORDS not in values:
-                raise ValueError(f"Fix {fix['id']}: no value for {UNRESERVED_KEYWORDS}")
+                raise ValueError(
+                    f"Fix {fix['id']}: no value for {UNRESERVED_KEYWORDS}: the "
+                    "language has no reserved keywords (pass the RESERVED_KEYWORD "
+                    "production's words to sysml_language()) or the fix is applied "
+                    "without its values"
+                )
             item["new"] = item["new"].replace(
                 UNRESERVED_KEYWORDS, values[UNRESERVED_KEYWORDS]
             )
@@ -977,7 +986,10 @@ class Antlr4Transformer:
     def unreserved_keywords(self) -> List[str]:
         """The lexer's keywords the language doesn't reserve, in lexer order.
 
-        Empty when the language names no reserved keywords.
+        Empty when the language names no reserved keywords. The lexer's keyword
+        tokens are exactly `self.keywords` (`generate_lexer` writes one token
+        per keyword, and no patch adds one), so a keyword token added any other
+        way would not become a name.
         """
         reserved = self.language.reserved_keywords
         if not reserved:
