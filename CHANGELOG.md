@@ -1,5 +1,19 @@
 # Changelog
 
+## [2026.09.3]
+
+### Migrating from 2026.09.2
+
+- SysML: a name `crosses`, `language` or `locale` must now be quoted (`'language'`).
+
+### Fixed
+
+- SysML: the keywords accepted as names follow SysML's reserved-keyword list (SysML 8.2.2.1.2, KerML 8.2.2.6). The 33 words only KerML reserves, such as `class`, `struct` and `namespace`, are now names; `crosses`, `language` and `locale` are reserved. `new` stays reserved (KerML 7.4.9.3). The parse tree shape of `name` is unchanged.
+
+### Changed
+
+- Fix 44 generates the `unreservedKeyword` rule from the SysML KEBNF's `RESERVED_KEYWORD` production instead of a hand-written list. Generation fails if upstream changes the `name` rule.
+
 ## [2026.09.2]
 
 ### Migrating from 2026.09.1
