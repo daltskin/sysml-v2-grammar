@@ -500,7 +500,7 @@ basicFeaturePrefix
     ;
 
 featurePrefix
-    : ( endFeaturePrefix ownedCrossFeatureMember | basicFeaturePrefix ) ( prefixMetadataMember )*
+    : ( endFeaturePrefix ( ownedCrossFeatureMember )? | basicFeaturePrefix ) ( prefixMetadataMember )*
     ;
 
 ownedCrossFeatureMember
@@ -508,7 +508,18 @@ ownedCrossFeatureMember
     ;
 
 ownedCrossFeature
-    : basicUsagePrefix usageDeclaration?
+    : basicUsagePrefix usageDeclaration
+    | ownedCrossFeaturePrefix
+    ;
+
+// BasicUsagePrefix with at least one keyword: an owned cross feature whose
+// UsageDeclaration is empty (end ref part c;).
+ownedCrossFeaturePrefix
+    : featureDirection ( DERIVED )? ( ABSTRACT | VARIATION )? ( CONSTANT )? ( REF )?
+    | DERIVED ( ABSTRACT | VARIATION )? ( CONSTANT )? ( REF )?
+    | ( ABSTRACT | VARIATION ) ( CONSTANT )? ( REF )?
+    | CONSTANT ( REF )?
+    | REF
     ;
 
 featureDirection
@@ -962,7 +973,6 @@ definitionBody
 definitionBodyItem
     : importRule
     | memberPrefix definitionBodyItemContent
-    | ( sourceSuccessionMember )? memberPrefix endOccurrenceUsageElement
     | ( sourceSuccessionMember )? memberPrefix occurrenceUsageElement
     ;
 
@@ -1005,7 +1015,7 @@ basicUsagePrefix
     ;
 
 endUsagePrefix
-    : END ownedCrossFeatureMember
+    : END ( ownedCrossFeatureMember )?
     ;
 
 usageExtensionKeyword
@@ -1039,18 +1049,11 @@ usageBody
     ;
 
 defaultReferenceUsage
-    : refPrefix usage
+    : ( END )? refPrefix usage
     ;
 
 referenceUsage
     : ( endUsagePrefix | refPrefix ) REF usage
-    ;
-
-// Unnamed end feature with specialization (e.g., end :>> QualifiedName;)
-// Handles end features in connection/flow/interface definition bodies
-// where no name is given, only a redefines/subsets/typing.
-endFeatureUsage
-    : endUsagePrefix featureDeclaration usageCompletion
     ;
 
 variantReference
@@ -1058,21 +1061,13 @@ variantReference
     ;
 
 nonOccurrenceUsageElement
-    : referenceUsage
-    | endFeatureUsage
+    : defaultReferenceUsage
+    | referenceUsage
     | attributeUsage
     | enumerationUsage
     | bindingConnectorAsUsage
     | successionAsUsage
     | extendedUsage
-    | defaultReferenceUsage
-    ;
-
-// end [multiplicity] <occurrence-keyword> — e.g. end [1] port p : P;
-// The END keyword marks a feature as a connection/interface/flow endpoint.
-// The optional multiplicity constrains the end feature cardinality.
-endOccurrenceUsageElement
-    : END ( name )? ( ownedCrossMultiplicityMember )? ( NONUNIQUE )? occurrenceUsageElement
     ;
 
 occurrenceUsageElement
@@ -1191,7 +1186,7 @@ emptyMultiplicityMember
     ;
 
 occurrenceUsagePrefix
-    : basicUsagePrefix ( INDIVIDUAL )? ( portionKind )? usageExtensionKeyword*
+    : ( endUsagePrefix | basicUsagePrefix ( INDIVIDUAL )? ( portionKind )? ) usageExtensionKeyword*
     ;
 
 occurrenceUsage
@@ -1332,7 +1327,6 @@ interfaceOccurrenceUsageMember
 
 interfaceOccurrenceUsageElement
     : defaultInterfaceEnd
-    | endOccurrenceUsageElement
     | structureUsageElement
     | behaviorUsageElement
     ;
@@ -1443,7 +1437,6 @@ nonBehaviorBodyItem
     | definitionMember
     | variantUsageMember
     | nonOccurrenceUsageMember
-    | ( sourceSuccessionMember )? memberPrefix endOccurrenceUsageElement
     | ( sourceSuccessionMember )? structureUsageMember
     ;
 
