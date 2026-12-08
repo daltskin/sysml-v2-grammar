@@ -90,6 +90,7 @@ jobs:
           source scripts/upstream-release.sh
           CURRENT_VERSION=$(jq -r '.grammar_version' scripts/config.json)
           NEW_VERSION=$(next_grammar_version "$LATEST" "$CURRENT_VERSION")
+          echo "version=$NEW_VERSION" >> "$GITHUB_OUTPUT"
 
           # Update config.json with new tag and version BEFORE
           # generating, so that SysML-PATCHES.md and KerML-PATCHES.md pick up the correct version.
@@ -99,6 +100,11 @@ jobs:
           mv scripts/config.json.tmp scripts/config.json
 
           make generate TAG="$LATEST"
+
+          # Add the new version's section to CHANGELOG.md, naming the OMG release; the
+          # release notes take it from there. Pull requests not yet merged are not
+          # part of this version: main has no [Unreleased] section.
+          python scripts/changelog.py "$NEW_VERSION" --release "$LATEST"
 
           # Update the "Current Spec Version" section in README.md
           REPO=$(jq -r '.release_repo' scripts/config.json)
@@ -115,6 +121,7 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           CURRENT: ${{ steps.current.outputs.tag }}
           LATEST: ${{ steps.upstream.outputs.latest }}
+          NEW_VERSION: ${{ steps.regen.outputs.version }}
         run: |
           BRANCH="upstream/$LATEST"
 
@@ -146,6 +153,7 @@ jobs:
 
           ### Changes
           - Updated \`scripts/config.json\` release tag to \`$LATEST\`
+          - Added the \`$NEW_VERSION\` section to \`CHANGELOG.md\`
           - Regenerated the SysML grammar: \`grammar/SysMLv2Parser.g4\`,
             \`grammar/SysMLv2Lexer.g4\`, \`grammar/SysML-PATCHES.md\`
           - Regenerated the KerML grammar: \`grammar/KerMLParser.g4\`,

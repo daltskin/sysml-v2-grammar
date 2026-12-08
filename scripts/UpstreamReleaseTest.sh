@@ -51,6 +51,8 @@ assert_equal 2026.09.8 "$(next_grammar_version 2026-09.2 2026.09.7)"
 assert_equal 2026.09.10 "$(next_grammar_version 2026-09.10 2026.09.9)"
 assert_equal 2026.10.0 "$(next_grammar_version 2026-10 2026.09.7)"
 assert_equal 2027.01.0 "$(next_grammar_version 2027-01.1 2026.12.3)"
+# The same month of a new year also resets the revision.
+assert_equal 2027.09.0 "$(next_grammar_version 2027-09 2026.09.4)"
 assert_failure '::error::Invalid upstream tag format: 2026-09-rc1' \
   next_grammar_version 2026-09-rc1 2026.09.0
 assert_failure '::error::Invalid grammar version: invalid' \

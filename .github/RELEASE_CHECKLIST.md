@@ -15,14 +15,15 @@ Steps for publishing a new grammar release. Releases are tagged
 ## 2. Bump version
 
 ```bash
-make bump-revision          # e.g. 2026.01.0 → 2026.01.1
-# watch-upstream resets to YYYY.MM.0 for a new month, or increments REV within the same month
+make bump-revision          # e.g. 2026.01.0 → 2026.01.1; CHANGELOG.md [Unreleased] → [2026.01.1]
+# watch-upstream resets to YYYY.MM.0 for a new year or month, or increments REV within the same month,
+# and adds the new version's CHANGELOG.md section
 
 make version                # confirm the new version
 ```
 
 - [ ] Version bumped in `scripts/config.json`
-- [ ] `CHANGELOG.md` has a `## [YYYY.MM.REV]` section for the new version, with migration notes for breaking changes; the release notes include it
+- [ ] `CHANGELOG.md` has a `## [Unreleased]` section for the new version, with migration notes for breaking changes; `make bump-revision` turns it into the version's section, which the release notes include
 
 ## 3. Update Patch.md
 
@@ -64,16 +65,17 @@ Format: **`YYYY.MM.REV`**
 | `YYYY.MM` | Derived from the OMG release tag (e.g. `2026-01` → `2026.01`) |
 | `REV`     | Revision counter — starts at `0`, incremented per release    |
 
-- `REV` resets to `0` when the OMG release month changes (handled by `watch-upstream.yml`).
+- `REV` resets to `0` when the OMG release year or month changes (handled by `watch-upstream.yml`).
   Same-month upstream updates (e.g., `2026-09.1`) increment the current grammar revision.
-- Use `make bump-revision` (or `python scripts/bump_version.py`) to increment `REV`
+- Use `make bump-revision` (or `python scripts/bump_version.py`) to increment `REV`; it turns
+  the pull request's `## [Unreleased]` CHANGELOG.md section into the new version's
 - Use `make bump-revision` with `--dry` flag to preview without writing changes
 
 ## When to release
 
 | Scenario                          | Action                                  |
 |-----------------------------------|-----------------------------------------|
-| New OMG spec release detected     | `watch-upstream` opens PR → merge → auto-release (new month: `YYYY.MM.0`; same month: increment `REV`) |
+| New OMG spec release detected     | `watch-upstream` opens PR → merge → auto-release (new year or month: `YYYY.MM.0`; same month: increment `REV`) |
 | Grammar bug fix or improvement    | `make bump-revision` → `make generate` → merge → auto-release |
 | Generator patch (no grammar change) | No release needed (grammar unchanged)  |
 | CI/tooling-only change            | No release needed                       |
