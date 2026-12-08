@@ -454,6 +454,34 @@ class GrammarLanguage:
     comment_rules: List[str] = field(default_factory=list)
     # Sections of the patch documentation, before the patches.
     patch_doc_sections: List[str] = field(default_factory=list)
+    # The language's own reserved keywords (its KEBNF file's RESERVED_KEYWORD);
+    # a lexer keyword outside them is a name, `{unreserved_keywords}` in a patch.
+    reserved_keywords: Set[str] = field(default_factory=set)
+
+
+# A placeholder of a patch's replacement text: the alternatives of the lexer's
+# keyword tokens the language doesn't reserve.
+UNRESERVED_KEYWORDS = "{unreserved_keywords}"
+
+
+def reserved_keywords(content: str, source: str) -> Set[str]:
+    """The words of the `RESERVED_KEYWORD` production of one .kebnf file.
+
+    Read from the file alone: parsed with another file, the generator merges
+    both files' productions into one list. Comment lines are dropped first: a
+    comment at the start of a line would end the production there, and an
+    indented one would add its quoted words to it.
+    """
+    content = re.sub(r"^[ \t]*//.*\n?", "", content, flags=re.MULTILINE)
+    rules = KebnfParser().parse_file(content, source)
+    if "RESERVED_KEYWORD" not in rules:
+        raise ValueError(f"no RESERVED_KEYWORD production in {source}")
+    return {
+        elem.value
+        for alt in rules["RESERVED_KEYWORD"].alternatives
+        for elem in alt
+        if isinstance(elem, Terminal) and re.match(r"^[a-z]", elem.value)
+    }
 
 
 def rule_bodies(grammar: str) -> Dict[str, str]:
@@ -517,16 +545,33 @@ def language_patches(patch_file: Dict[str, dict], language: str) -> List[dict]:
     )
 
 
-def apply_patch(grammar: str, fix: dict) -> Tuple[str, Dict[str, object]]:
+def apply_patch(
+    grammar: str, fix: dict, values: Optional[Dict[str, str]] = None
+) -> Tuple[str, Dict[str, object]]:
     """Apply one patch-file entry: the patched grammar, and its record for the documentation.
 
     An entry replaces text (`replace`, optionally by regex), removes the rules
     unreachable from `rootNamespace` (`remove_unreachable_rules`) or only
     documents a change made elsewhere (`applied`). `{count}` in its texts is
-    the number of rules removed.
+    the number of rules removed. `{unreserved_keywords}` in a replacement text
+    is replaced by its value in `values`, the only placeholder there is; a
+    replacement text with it and no value is an error.
     """
+    values = values or {}
     prev = grammar
     for item in fix.get("replace", []):
+        item = dict(item)
+        if UNRESERVED_KEYWORDS in item["new"]:
+            if UNRESERVED_KEYWORDS not in values:
+                raise ValueError(
+                    f"Fix {fix['id']}: no value for {UNRESERVED_KEYWORDS}: the "
+                    "language has no reserved keywords (pass the RESERVED_KEYWORD "
+                    "production's words to sysml_language()) or the fix is applied "
+                    "without its values"
+                )
+            item["new"] = item["new"].replace(
+                UNRESERVED_KEYWORDS, values[UNRESERVED_KEYWORDS]
+            )
         if item.get("regex"):
             matches = len(re.findall(item["old"], grammar))
         else:
@@ -917,8 +962,9 @@ class Antlr4Transformer:
     def _apply_grammar_patches(self, grammar: str) -> str:
         """Apply the language's post-generation patches in order, recording each one."""
         self.applied_patches: List[Dict[str, object]] = []
+        values = self._patch_values()
         for fix in self.language.patches:
-            grammar, applied = apply_patch(grammar, fix)
+            grammar, applied = apply_patch(grammar, fix, values)
             self.applied_patches.append(applied)
         # A stub header whose stubs a patch removed is left with no rules.
         grammar = re.sub(
@@ -936,6 +982,27 @@ class Antlr4Transformer:
                     kept = "(only rules a later patch removes)"
                 applied["rules"] = kept
         return grammar
+
+    def unreserved_keywords(self) -> List[str]:
+        """The lexer's keywords the language doesn't reserve, in lexer order.
+
+        Empty when the language names no reserved keywords. The lexer's keyword
+        tokens are exactly `self.keywords` (`generate_lexer` writes one token
+        per keyword, and no patch adds one), so a keyword token added any other
+        way would not become a name.
+        """
+        reserved = self.language.reserved_keywords
+        if not reserved:
+            return []
+        return sorted(self.keywords - reserved)
+
+    def _patch_values(self) -> Dict[str, str]:
+        """The values of the placeholders of the patches' replacement texts."""
+        unreserved = self.unreserved_keywords()
+        if not unreserved:
+            return {}
+        tokens = [self._keyword_to_token(kw) for kw in unreserved]
+        return {UNRESERVED_KEYWORDS: "\n    | ".join(tokens)}
 
     def generate_patches_md(self, release_tag: str, grammar_version: str) -> str:
         """Generate the patch documentation of the grammar."""
@@ -1835,9 +1902,16 @@ SYSML_EPSILON_RULES = KERML_EPSILON_RULES | {
 
 
 def sysml_language(
-    lexer_name: str, parser_name: str, patches: List[dict]
+    lexer_name: str,
+    parser_name: str,
+    patches: List[dict],
+    reserved: Optional[Set[str]] = None,
 ) -> GrammarLanguage:
-    """The SysML grammar's description for the generator, built on KerML's."""
+    """The SysML grammar's description for the generator, built on KerML's.
+
+    `reserved` is SysML's own reserved keywords (SysML 8.2.2.1.2), from the
+    SysML KEBNF file alone.
+    """
     return GrammarLanguage(
         title="SysML v2",
         lexer_name=lexer_name,
@@ -1850,6 +1924,7 @@ def sysml_language(
         rule_transforms=[sysml_break_filter_package_recursion],
         comment_rules=SYSML_COMMENT_RULES,
         patch_doc_sections=EXPRESSION_LEDGER,
+        reserved_keywords=set(reserved or ()),
     )
 
 
@@ -1955,6 +2030,7 @@ def generate_sysml(
             options["lexer_name"],
             options["grammar_name"],
             language_patches(patch_file, "sysml"),
+            reserved_keywords(sysml_content, "sysml"),
         ),
     )
     write_grammar(
