@@ -136,23 +136,52 @@ name
     | unreservedKeyword
     ;
 
-// Keywords that appear as names in the official OMG standard library.
-// These are contextually unreserved — valid as identifiers in name positions.
+// The keywords SysML doesn't reserve (SysML 8.2.2.1.2), which are names.
 unreservedKeyword
-    : TYPE
-    | MULTIPLICITY
-    | VAR
-    | LANGUAGE
-    | LOCALE
-    | CROSSES
-    | STEP
-    | FEATURE
+    : ASSOC
     | BEHAVIOR
+    | BOOL
+    | CHAINS
+    | CLASS
+    | CLASSIFIER
+    | COMPOSITE
+    | CONJUGATE
+    | CONJUGATES
+    | CONJUGATION
+    | CONNECTOR
+    | CONST
+    | DATATYPE
+    | DIFFERENCES
+    | DISJOINING
+    | DISJOINT
+    | EXPR
+    | FEATURE
+    | FEATURED
+    | FEATURING
     | FUNCTION
-    | MEMBER
-    | PREDICATE
     | INTERACTION
+    | INTERSECTS
+    | INV
+    | INVERSE
+    | INVERTING
+    | MEMBER
     | METACLASS
+    | MULTIPLICITY
+    | NAMESPACE
+    | PORTION
+    | PREDICATE
+    | REDEFINITION
+    | SPECIALIZATION
+    | STEP
+    | STRUCT
+    | SUBCLASSIFIER
+    | SUBSET
+    | SUBTYPE
+    | TYPE
+    | TYPED
+    | TYPING
+    | UNIONS
+    | VAR
     ;
 
 // ===== Parser rules =====

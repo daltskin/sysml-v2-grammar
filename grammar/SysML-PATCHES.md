@@ -300,7 +300,7 @@ The Go ANTLR runtime generates exported methods from rule names. Rules named `em
 | 41 | Allow bare `NOT SATISFY` without `ASSERT` prefix | satisfyRequirementUsage | Yes |
 | 42 | Handle `//*..*/` block comments in `REGULAR_COMMENT` lexer rule | REGULAR_COMMENT (lexer rule) | Yes |
 | 43 | Allow optional name and `nonunique` in `endOccurrenceUsageElement` | endOccurrenceUsageElement | Yes |
-| 44 | Allow keywords as names in name positions | name, unreservedKeyword | Yes |
+| 44 | SysML's unreserved keywords are names | name, unreservedKeyword | Yes |
 | 45 | Reorder `actionNodeMember` before `behaviorUsageMember` in `actionBehaviorMember` | actionBehaviorMember | Yes |
 | 46 | Track cascading parse errors in `SysML.sysml` metadata defs | (cascading — no rule change needed) | Yes |
 | 47 | Allow `send` without inline payload/receiver in `sendNode` | sendNode | Yes |
@@ -334,9 +334,9 @@ Official OMG standard library and examples use `end theCauses [*] occurrence the
 
 **Affected rules**: endOccurrenceUsageElement
 
-### Fix 44: Allow keywords as names in name positions
+### Fix 44: SysML's unreserved keywords are names
 
-The OMG standard library uses keywords as identifiers: `attribute type : String` (ImageMetadata), `alias multiplicity for degeneracy` (ISQChemistryMolecular), `attribute <var> ...` (SI), and `subsets step`, `redefines behavior`, `subsets feature`, `redefines function`, `subsets member`, `redefines predicate` (SysML.sysml). Added `unreservedKeyword` alternative to the `name` rule.
+A reserved keyword cannot be used as a basic name (KerML 8.2.2.6), and SysML reserves the words of its list (SysML 8.2.2.1.2). The lexer has a token for each keyword of the KerML and SysML productions, so a word SysML doesn't reserve, such as `class` or `type`, would be a token no name accepts. Added an `unreservedKeyword` alternative to the `name` rule, whose alternatives the generator fills in: the lexer's keywords not in the `RESERVED_KEYWORD` production of the SysML KEBNF file. That production also lists `new`, the keyword of the constructor expression (KerML 7.4.9.3), which neither specification list names; it stays a keyword, as in the KerML grammar.
 
 **Affected rules**: name, unreservedKeyword
 

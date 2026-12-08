@@ -13,6 +13,7 @@ from generate_grammar import (
     apply_patch,
     changed_rules,
     language_patches,
+    reserved_keywords,
     unreachable_rules,
 )
 
@@ -153,6 +154,22 @@ class ApplyPatchTest(unittest.TestCase):
         self.assertEqual(record["summary"], "Remove 1 rules")
         self.assertEqual(record["rules"], "(1 rules removed)")
 
+    def test_unreserved_keywords_placeholder_is_filled_in(self) -> None:
+        grammar, record = apply_patch(
+            GRAMMAR,
+            fix(replace=[{"old": "    : Z\n", "new": "    : {unreserved_keywords}\n"}]),
+            {"{unreserved_keywords}": "TYPE\n    | VAR"},
+        )
+        self.assertIn("\nc\n    : TYPE\n    | VAR\n    ;", grammar)
+        self.assertEqual(record["rules"], "c")
+
+    def test_placeholder_without_a_value_is_an_error(self) -> None:
+        with self.assertRaisesRegex(ValueError, "no reserved keywords"):
+            apply_patch(
+                GRAMMAR,
+                fix(replace=[{"old": "    : Z\n", "new": "{unreserved_keywords}"}]),
+            )
+
     def test_documentation_only_entry(self) -> None:
         grammar, record = apply_patch(
             GRAMMAR, fix(applied=True, rules="REGULAR_COMMENT (lexer rule)")
@@ -160,6 +177,25 @@ class ApplyPatchTest(unittest.TestCase):
         self.assertEqual(grammar, GRAMMAR)
         self.assertTrue(record["applied"])
         self.assertEqual(record["rules"], "REGULAR_COMMENT (lexer rule)")
+
+
+class ReservedKeywordsTest(unittest.TestCase):
+    def test_reserved_keywords_of_one_file(self) -> None:
+        text = "RESERVED_KEYWORD =\n    'about' | 'new'\n    | 'xor'\n\nA = 'about' B\n"
+        self.assertEqual(reserved_keywords(text, "t"), {"about", "new", "xor"})
+
+    def test_comment_lines_in_the_production_are_dropped(self) -> None:
+        # A comment at a line's start would end the production; an indented
+        # one would add its quoted words.
+        text = (
+            "RESERVED_KEYWORD =\n    'about'\n// 'skip' at the start\n"
+            "    | 'new'\n    // 'skip' indented\n    | 'xor'\n\nA = 'about' B\n"
+        )
+        self.assertEqual(reserved_keywords(text, "t"), {"about", "new", "xor"})
+
+    def test_file_without_reserved_keywords_is_an_error(self) -> None:
+        with self.assertRaises(ValueError):
+            reserved_keywords("A = 'about' B\n", "t")
 
 
 class RuleAnalysisTest(unittest.TestCase):
