@@ -9,6 +9,7 @@
 ### Fixed
 
 - SysML: the keywords accepted as names follow SysML's reserved-keyword list (SysML 8.2.2.1.2, KerML 8.2.2.6). The 33 words only KerML reserves, such as `class`, `struct` and `namespace`, are now names; `crosses`, `language` and `locale` are reserved. `new` stays reserved (KerML 7.4.9.3). The parse tree shape of `name` is unchanged.
+- SysML: an alias in a definition or usage body, and in a requirement, view definition, view or body expression body, is an `aliasMember`, as in a package body (SysML 8.2.2.6.1). Fix 25 no longer copies its tokens into `definitionBodyItemContent`, which loses its `ALIAS` alternative.
 
 ### Changed
 

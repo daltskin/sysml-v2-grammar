@@ -114,7 +114,7 @@ Merged `featureReferenceExpression`, `metadataAccessExpression`, and `invocation
 
 ### Fix 25: Factor `definitionBodyItem` for SLL prediction
 
-Replaced the 6-alternative `definitionBodyItem` with a factored version. After `memberPrefix` is consumed, the next token (`ALIAS`, `VARIANT`, keyword, or identifier) unambiguously selects the branch, reducing the SLL prediction DFA.
+Replaced the 6-alternative `definitionBodyItem` with a factored version. After `memberPrefix` is consumed, the next token (`VARIANT`, keyword, or identifier) unambiguously selects the branch, reducing the SLL prediction DFA. `aliasMember` stays an alternative of its own (SysML 8.2.2.6.1), so an alias in a definition or usage body is an `aliasMember`, as in a package body.
 
 **Affected rules**: definitionBodyItem, definitionBodyItemContent
 

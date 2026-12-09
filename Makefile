@@ -79,6 +79,9 @@ test: $(ANTLR_JAR) ## Validate grammar, parse examples, run conformance
 	@echo "── Running reserved keyword regressions (Python target) ──"
 	PYTHONPATH="$(CURDIR)/$(BUILD_DIR)/antlr-python" $(PYTHON) scripts/ReservedKeywordTest.py
 	@echo ""
+	@echo "── Running alias member regressions (Python target) ──"
+	PYTHONPATH="$(CURDIR)/$(BUILD_DIR)/antlr-python" $(PYTHON) scripts/AliasMemberGrammarTest.py
+	@echo ""
 	@echo "── Compiling KerML grammar (Java target) ──"
 	@mkdir -p $(BUILD_DIR)/antlr-out-kerml/grammar
 	java -jar $(ANTLR_JAR) -Dlanguage=Java -o $(BUILD_DIR)/antlr-out-kerml \
