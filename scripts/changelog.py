@@ -48,7 +48,11 @@ def release_note(tag: str) -> str:
 def _section_end(lines: list[str], start: int) -> int:
     """The index of the first line after the `## ` section starting at `start`."""
     return next(
-        (index for index in range(start + 1, len(lines)) if lines[index].startswith("## ")),
+        (
+            index
+            for index in range(start + 1, len(lines))
+            if lines[index].startswith("## ")
+        ),
         len(lines),
     )
 
@@ -81,7 +85,11 @@ def _add_release_note(lines: list[str], tag: str) -> list[str]:
     if CHANGED in section:
         changed = section.index(CHANGED)
         insert = next(
-            (index for index in range(changed + 1, len(section)) if section[index].startswith("### ")),
+            (
+                index
+                for index in range(changed + 1, len(section))
+                if section[index].startswith("### ")
+            ),
             len(section),
         )
         while section[insert - 1] == "":
@@ -106,7 +114,7 @@ def release(text: str, version: str, tag: str | None = None) -> str:
         lines = _add_release_note(lines, tag)
     start = _unreleased(lines)
     end = _section_end(lines, start)
-    if not any(line.startswith("- ") for line in lines[start + 1:end]):
+    if not any(line.startswith("- ") for line in lines[start + 1 : end]):
         raise ChangelogError(
             f"the '{UNRELEASED}' section of CHANGELOG.md has no entries to release"
         )

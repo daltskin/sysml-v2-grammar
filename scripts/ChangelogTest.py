@@ -39,14 +39,18 @@ class ReleaseTest(unittest.TestCase):
 
     def test_a_released_changelog_starts_with_an_empty_unreleased(self) -> None:
         released = release(CHANGELOG, "2026.09.3")
-        self.assertTrue(released.startswith("# Changelog\n\n## [Unreleased]\n\n## [2026.09.3]\n"))
+        self.assertTrue(
+            released.startswith("# Changelog\n\n## [Unreleased]\n\n## [2026.09.3]\n")
+        )
 
     def test_the_next_release_takes_only_the_new_entries(self) -> None:
         released = release(CHANGELOG, "2026.09.3").replace(
             "## [Unreleased]\n", "## [Unreleased]\n\n### Fixed\n\n- A later fix.\n"
         )
         again = release(released, "2026.09.4")
-        self.assertIn("## [2026.09.4]\n\n### Fixed\n\n- A later fix.\n\n## [2026.09.3]\n", again)
+        self.assertIn(
+            "## [2026.09.4]\n\n### Fixed\n\n- A later fix.\n\n## [2026.09.3]\n", again
+        )
 
     def test_refused_without_unreleased(self) -> None:
         text = CHANGELOG.replace("## [Unreleased]", "## [2026.09.3]")
@@ -59,7 +63,9 @@ class ReleaseTest(unittest.TestCase):
             release(empty, "2026.09.3")
 
     def test_refused_when_the_version_has_a_section(self) -> None:
-        with self.assertRaisesRegex(ChangelogError, "already has a section for 2026.09.2"):
+        with self.assertRaisesRegex(
+            ChangelogError, "already has a section for 2026.09.2"
+        ):
             release(CHANGELOG, "2026.09.2")
 
     def test_refused_for_an_invalid_version(self) -> None:
@@ -95,7 +101,9 @@ class UpstreamReleaseTest(unittest.TestCase):
         )
 
     def test_changed_followed_by_another_subsection(self) -> None:
-        text = CHANGELOG.replace("- A change.\n", "- A change.\n\n### Added\n\n- An addition.\n")
+        text = CHANGELOG.replace(
+            "- A change.\n", "- A change.\n\n### Added\n\n- An addition.\n"
+        )
         released = release(text, "2026.10.0", "2026-10")
         self.assertIn(f"- A change.\n{self.NOTE}\n\n### Added\n", released)
 
