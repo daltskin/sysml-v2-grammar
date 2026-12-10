@@ -53,6 +53,7 @@ sdk-archive: $(ANTLR_JAR) ## Generate all ANTLR4 SDKs and package a release zip
 
 test: $(ANTLR_JAR) ## Validate grammar, parse examples, run conformance
 	bash scripts/UpstreamReleaseTest.sh
+	$(PYTHON) scripts/ChangelogTest.py
 	$(PYTHON) scripts/ConformanceFetchTest.py
 	$(PYTHON) scripts/ConformanceRunnerTest.py
 	$(PYTHON) scripts/ExampleRunnerTest.py

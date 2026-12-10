@@ -1,16 +1,19 @@
 #!/usr/bin/env python3
-"""Add a grammar version's section to CHANGELOG.md.
+"""Give a grammar version its section in CHANGELOG.md.
 
-Called by the watch-upstream workflow and by `make bump-revision`
-(scripts/bump_version.py):
+CHANGELOG.md always starts with a `## [Unreleased]` section, on `main` too:
+each pull request adds its changes there. A release turns that section into
+the new version's and opens an empty `## [Unreleased]` above it, so the
+release's tag has the empty section followed by the version's.
 
-- watch-upstream (`--release TAG`): the new version gets a section of its own
-  above the newest one, whose `### Changed` names the new OMG release. The
-  workflow starts from `main`, which never has an `[Unreleased]` section, so
-  pull requests not yet merged are not part of it.
-- bump-revision: the `## [Unreleased]` heading, which a pull request adds for
-  its changes, becomes the next revision's. Without one the release notes are
-  missing, so the bump is refused.
+Called by `make bump-revision` (scripts/bump_version.py) and by the
+watch-upstream workflow:
+
+- bump-revision: `[Unreleased]` becomes the new revision's section. Without
+  entries there the release notes would be empty, so the bump is refused.
+- watch-upstream (`--release TAG`): a `### Changed` entry naming the new OMG
+  release is added to `[Unreleased]` first, so the version also lists the
+  changes merged since the last release.
 
 Usage:
     python scripts/changelog.py 2026.09.3                   # bump-revision
@@ -26,6 +29,7 @@ from pathlib import Path
 
 CHANGELOG = Path(__file__).resolve().parent.parent / "CHANGELOG.md"
 UNRELEASED = "## [Unreleased]"
+CHANGED = "### Changed"
 VERSION_PATTERN = re.compile(r"^\d{4}\.(0[1-9]|1[0-2])\.\d+$")
 TAG_PATTERN = re.compile(r"^\d{4}-(0[1-9]|1[0-2])(\.\d+)?$")
 
@@ -41,6 +45,21 @@ def release_note(tag: str) -> str:
     return f"- The SysML and KerML grammars are regenerated from OMG release `{tag}`."
 
 
+def _section_end(lines: list[str], start: int) -> int:
+    """The index of the first line after the `## ` section starting at `start`."""
+    return next(
+        (index for index in range(start + 1, len(lines)) if lines[index].startswith("## ")),
+        len(lines),
+    )
+
+
+def _unreleased(lines: list[str]) -> int:
+    """The index of the `[Unreleased]` heading; refused when there is none."""
+    if UNRELEASED not in lines:
+        raise ChangelogError(f"CHANGELOG.md has no '{UNRELEASED}' section")
+    return lines.index(UNRELEASED)
+
+
 def _check_version(lines: list[str], version: str) -> None:
     if not VERSION_PATTERN.match(version):
         raise ChangelogError(
@@ -50,44 +69,49 @@ def _check_version(lines: list[str], version: str) -> None:
         raise ChangelogError(f"CHANGELOG.md already has a section for {version}")
 
 
-def add_release_section(text: str, version: str, tag: str) -> str:
-    """Return `text` with a new section for `version`, naming OMG release `tag`.
+def _add_release_note(lines: list[str], tag: str) -> list[str]:
+    """`lines` with the entry naming OMG release `tag` at the end of the
+    `### Changed` subsection of `[Unreleased]`, which is added when missing."""
+    note = release_note(tag)
+    start = _unreleased(lines)
+    end = _section_end(lines, start)
+    section = lines[start:end]
+    while section and section[-1] == "":
+        section.pop()
+    if CHANGED in section:
+        changed = section.index(CHANGED)
+        insert = next(
+            (index for index in range(changed + 1, len(section)) if section[index].startswith("### ")),
+            len(section),
+        )
+        while section[insert - 1] == "":
+            insert -= 1
+        section.insert(insert, note)
+    else:
+        section += ["", CHANGED, "", note]
+    return [*lines[:start], *section, "", *lines[end:]]
 
-    The section goes above the newest one. `main`, which the watch-upstream
-    workflow starts from, never has an `[Unreleased]` section, so one is refused.
+
+def release(text: str, version: str, tag: str | None = None) -> str:
+    """Return `text` with its `[Unreleased]` section turned into `version`'s,
+    below a new, empty `[Unreleased]` section.
+
+    With `tag`, the entry naming that OMG release is added first. Refused
+    without an `[Unreleased]` section, when it has no entries, or when
+    `version` already has a section.
     """
     lines = text.splitlines()
     _check_version(lines, version)
-    if UNRELEASED in lines:
+    if tag is not None:
+        lines = _add_release_note(lines, tag)
+    start = _unreleased(lines)
+    end = _section_end(lines, start)
+    if not any(line.startswith("- ") for line in lines[start + 1:end]):
         raise ChangelogError(
-            "CHANGELOG.md has an [Unreleased] section, which main never has"
+            f"the '{UNRELEASED}' section of CHANGELOG.md has no entries to release"
         )
-    section = [f"## [{version}]", "", "### Changed", "", release_note(tag)]
-    start = next(
-        (index for index, line in enumerate(lines) if line.startswith("## ")),
-        len(lines),
-    )
-    before, after = lines[:start], lines[start:]
-    while before and before[-1] == "":
-        before.pop()
-    result = [*before, "", *section]
-    if after:
-        result += ["", *after]
-    return "\n".join(result) + "\n"
-
-
-def stamp_unreleased(text: str, version: str) -> str:
-    """Return `text` with its `[Unreleased]` heading replaced by `version`.
-
-    Without an `[Unreleased]` section the release notes are missing: refused.
-    """
-    lines = text.splitlines()
-    if UNRELEASED not in lines:
-        raise ChangelogError(
-            "CHANGELOG.md has no [Unreleased] section with the changes to release"
-        )
-    _check_version(lines, version)
-    lines[lines.index(UNRELEASED)] = f"## [{version}]"
+    lines[start] = f"## [{version}]"
+    lines[start:start] = [UNRELEASED, ""]
     return "\n".join(lines) + "\n"
 
 
@@ -107,11 +131,7 @@ def main() -> None:
     )
     args = parser.parse_args()
     try:
-        text = args.file.read_text()
-        if args.release:
-            updated = add_release_section(text, args.version, args.release)
-        else:
-            updated = stamp_unreleased(text, args.version)
+        updated = release(args.file.read_text(), args.version, args.release)
         args.file.write_text(updated)
     except (ChangelogError, OSError) as error:
         print(f"Error: {error}", file=sys.stderr)

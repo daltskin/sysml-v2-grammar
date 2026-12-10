@@ -15,15 +15,15 @@ Steps for publishing a new grammar release. Releases are tagged
 ## 2. Bump version
 
 ```bash
-make bump-revision          # e.g. 2026.01.0 → 2026.01.1; CHANGELOG.md [Unreleased] → [2026.01.1]
+make bump-revision          # e.g. 2026.01.0 → 2026.01.1; CHANGELOG.md [Unreleased] → [2026.01.1], new empty [Unreleased]
 # watch-upstream resets to YYYY.MM.0 for a new year or month, or increments REV within the same month,
-# and adds the new version's CHANGELOG.md section
+# and does the same with CHANGELOG.md, adding an entry naming the OMG release
 
 make version                # confirm the new version
 ```
 
 - [ ] Version bumped in `scripts/config.json`
-- [ ] `CHANGELOG.md` has a `## [Unreleased]` section for the new version, with migration notes for breaking changes; `make bump-revision` turns it into the version's section, which the release notes include
+- [ ] `CHANGELOG.md`'s `## [Unreleased]` section lists the version's changes, with migration notes for breaking changes; `make bump-revision` turns it into the version's section, which the release notes include, and adds a new, empty `[Unreleased]` above it
 
 ## 3. Update Patch.md
 
@@ -68,7 +68,7 @@ Format: **`YYYY.MM.REV`**
 - `REV` resets to `0` when the OMG release year or month changes (handled by `watch-upstream.yml`).
   Same-month upstream updates (e.g., `2026-09.1`) increment the current grammar revision.
 - Use `make bump-revision` (or `python scripts/bump_version.py`) to increment `REV`; it turns
-  the pull request's `## [Unreleased]` CHANGELOG.md section into the new version's
+  CHANGELOG.md's `## [Unreleased]` section into the new version's and adds a new, empty one
 - Use `make bump-revision` with `--dry` flag to preview without writing changes
 
 ## When to release

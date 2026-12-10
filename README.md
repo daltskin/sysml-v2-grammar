@@ -277,7 +277,7 @@ Examples:
 | `2026.01.1` | Bug fix or improvement (same OMG spec) |
 | `2026.03.0` | First release from new OMG `2026-03` (REV resets) |
 
-A pull request lists its changes in a `## [Unreleased]` section at the top of [CHANGELOG.md](CHANGELOG.md). Before it is merged, bump the revision: this turns `[Unreleased]` into the new version's section, so `main` never has an `[Unreleased]` section. Without one the release notes are missing, and the bump stops without changing anything:
+[CHANGELOG.md](CHANGELOG.md) always starts with a `## [Unreleased]` section, on `main` too: a pull request adds its changes there. A release bumps the revision, which turns `[Unreleased]` into the new version's section and adds a new, empty `[Unreleased]` above it. With no entries in `[Unreleased]` the release notes would be empty, and the bump stops without changing anything:
 
 ```bash
 make bump-revision     # 2026.01.0 → 2026.01.1, [Unreleased] → [2026.01.1]
@@ -287,7 +287,7 @@ git commit -m "chore: bump grammar version to $(jq -r .grammar_version scripts/c
 
 When the `watch-upstream` workflow detects a new OMG release, it automatically
 resets the version to `YYYY.MM.0` if the release month or year changes. For an upstream update within the same month (e.g., `2026-09` → `2026-09.1`), it increments the current grammar revision instead, avoiding reuse of an existing release version. The upstream suffix is not the grammar revision counter.
-It also adds a `## [YYYY.MM.REV]` section for the new version to [CHANGELOG.md](CHANGELOG.md), naming the OMG release (`scripts/changelog.py`); extend it in the pull request with any migration or compatibility notes. The workflow starts from `main`, so pull requests not yet merged are not part of that version: after it is merged, they are rebased and bumped again.
+It also adds an entry naming the OMG release to the `[Unreleased]` section of [CHANGELOG.md](CHANGELOG.md) and turns that section into the new version's (`scripts/changelog.py`), so the version also lists the changes merged since the last release; extend it in the pull request with any migration or compatibility notes. Pull requests not yet merged add their entries to the new, empty `[Unreleased]` section after a rebase.
 
 ## Contributing to grammars-v4
 

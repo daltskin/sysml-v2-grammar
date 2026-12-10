@@ -101,9 +101,9 @@ jobs:
 
           make generate TAG="$LATEST"
 
-          # Add the new version's section to CHANGELOG.md, naming the OMG release; the
-          # release notes take it from there. Pull requests not yet merged are not
-          # part of this version: main has no [Unreleased] section.
+          # Name the OMG release in CHANGELOG.md's [Unreleased] section and turn it into
+          # the new version's, with the changes merged since the last release; the
+          # release notes take it from there. A new, empty [Unreleased] goes above it.
           python scripts/changelog.py "$NEW_VERSION" --release "$LATEST"
 
           # Update the "Current Spec Version" section in README.md
@@ -153,7 +153,7 @@ jobs:
 
           ### Changes
           - Updated \`scripts/config.json\` release tag to \`$LATEST\`
-          - Added the \`$NEW_VERSION\` section to \`CHANGELOG.md\`
+          - Turned the \`[Unreleased]\` section of \`CHANGELOG.md\` into \`$NEW_VERSION\`'s, naming the OMG release
           - Regenerated the SysML grammar: \`grammar/SysMLv2Parser.g4\`,
             \`grammar/SysMLv2Lexer.g4\`, \`grammar/SysML-PATCHES.md\`
           - Regenerated the KerML grammar: \`grammar/KerMLParser.g4\`,
