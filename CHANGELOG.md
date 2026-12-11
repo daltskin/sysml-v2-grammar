@@ -1,6 +1,10 @@
 # Changelog
 
-## [2026.09.3]
+## [Unreleased]
+
+### Added
+
+- Every grammar version gets its `CHANGELOG.md` section, which the release notes include (`scripts/changelog.py`). `CHANGELOG.md` always starts with a `## [Unreleased]` section, where a pull request adds its changes. `make bump-revision` turns it into the new version's section and adds a new, empty `[Unreleased]` above it, and stops without changing anything if it has no entries. The `watch-upstream` workflow adds an entry naming the new OMG release to it before doing the same.
 
 ### Migrating from 2026.09.2
 

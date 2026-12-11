@@ -277,19 +277,18 @@ Examples:
 | `2026.01.1` | Bug fix or improvement (same OMG spec) |
 | `2026.03.0` | First release from new OMG `2026-03` (REV resets) |
 
-To bump the revision before a new release:
+[CHANGELOG.md](CHANGELOG.md) always starts with a `## [Unreleased]` section, on `main` too: a pull request adds its changes there. A release bumps the revision, which turns `[Unreleased]` into the new version's section and adds a new, empty `[Unreleased]` above it. With no entries in `[Unreleased]` the release notes would be empty, and the bump stops without changing anything:
 
 ```bash
-make bump-revision     # 2026.01.0 → 2026.01.1
-git add scripts/config.json
+make bump-revision     # 2026.01.0 → 2026.01.1, [Unreleased] → [2026.01.1]
+git add scripts/config.json CHANGELOG.md
 git commit -m "chore: bump grammar version to $(jq -r .grammar_version scripts/config.json)"
 ```
 
 When the `watch-upstream` workflow detects a new OMG release, it automatically
-resets the version to `YYYY.MM.0` if the release month changes. For an upstream
-update within the same month (e.g., `2026-09` → `2026-09.1`), it increments the
-current grammar revision instead, avoiding reuse of an existing release version.
-The upstream suffix is not the grammar revision counter.
+resets the version to `YYYY.MM.0` if the release month or year changes. For an upstream update within the same month (e.g., `2026-09` → `2026-09.1`), it increments the current grammar revision instead, avoiding reuse of an existing release version. The upstream suffix is not the grammar revision counter.
+It also adds an entry naming the OMG release to the `[Unreleased]` section of [CHANGELOG.md](CHANGELOG.md) and turns that section into the new version's (`scripts/changelog.py`), so the version also lists the changes merged since the last release; extend it in the pull request with any migration or compatibility notes. Pull requests not yet merged add their entries to the new, empty `[Unreleased]` section after a rebase.
+Reruns leave an existing open upstream-update pull request's branch unchanged, preserving any manually added release notes.
 
 ## Contributing to grammars-v4
 

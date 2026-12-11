@@ -90,6 +90,7 @@ jobs:
           source scripts/upstream-release.sh
           CURRENT_VERSION=$(jq -r '.grammar_version' scripts/config.json)
           NEW_VERSION=$(next_grammar_version "$LATEST" "$CURRENT_VERSION")
+          echo "version=$NEW_VERSION" >> "$GITHUB_OUTPUT"
 
           # Update config.json with new tag and version BEFORE
           # generating, so that SysML-PATCHES.md and KerML-PATCHES.md pick up the correct version.
@@ -99,6 +100,11 @@ jobs:
           mv scripts/config.json.tmp scripts/config.json
 
           make generate TAG="$LATEST"
+
+          # Name the OMG release in CHANGELOG.md's [Unreleased] section and turn it into
+          # the new version's, with the changes merged since the last release; the
+          # release notes take it from there. A new, empty [Unreleased] goes above it.
+          python scripts/changelog.py "$NEW_VERSION" --release "$LATEST"
 
           # Update the "Current Spec Version" section in README.md
           REPO=$(jq -r '.release_repo' scripts/config.json)
@@ -115,13 +121,19 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           CURRENT: ${{ steps.current.outputs.tag }}
           LATEST: ${{ steps.upstream.outputs.latest }}
+          NEW_VERSION: ${{ steps.regen.outputs.version }}
         run: |
           BRANCH="upstream/$LATEST"
+
+          EXISTING=$(gh pr list --state open --base main --head "$BRANCH" --json number --jq '.[0].number')
+          if [ -n "$EXISTING" ]; then
+            echo "PR #$EXISTING already exists for $BRANCH — preserving its branch and release notes"
+            exit 0
+          fi
 
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
 
-          # Force-push to handle reruns where the branch already exists
           git checkout -B "$BRANCH"
           git add -A
           git commit -m "chore: update grammar to OMG release $LATEST
@@ -129,14 +141,7 @@ jobs:
           Upstream release changed from $CURRENT to $LATEST.
           Grammar files regenerated from Systems-Modeling/SysML-v2-Release@$LATEST."
 
-          git push --force origin "$BRANCH"
-
-          # Skip PR creation if one already exists for this branch
-          EXISTING=$(gh pr list --head "$BRANCH" --json number --jq '.[0].number')
-          if [ -n "$EXISTING" ]; then
-            echo "PR #$EXISTING already exists for $BRANCH — force-pushed updated content"
-            exit 0
-          fi
+          git push origin "$BRANCH"
 
           gh pr create \
             --title "Update grammar to OMG release $LATEST" \
@@ -146,6 +151,7 @@ jobs:
 
           ### Changes
           - Updated \`scripts/config.json\` release tag to \`$LATEST\`
+          - Turned the \`[Unreleased]\` section of \`CHANGELOG.md\` into \`$NEW_VERSION\`'s, naming the OMG release
           - Regenerated the SysML grammar: \`grammar/SysMLv2Parser.g4\`,
             \`grammar/SysMLv2Lexer.g4\`, \`grammar/SysML-PATCHES.md\`
           - Regenerated the KerML grammar: \`grammar/KerMLParser.g4\`,
