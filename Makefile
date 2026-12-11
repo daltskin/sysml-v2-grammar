@@ -53,10 +53,12 @@ sdk-archive: $(ANTLR_JAR) ## Generate all ANTLR4 SDKs and package a release zip
 
 test: $(ANTLR_JAR) ## Validate grammar, parse examples, run conformance
 	bash scripts/UpstreamReleaseTest.sh
+	$(PYTHON) scripts/ChangelogTest.py
 	$(PYTHON) scripts/ConformanceFetchTest.py
 	$(PYTHON) scripts/ConformanceRunnerTest.py
 	$(PYTHON) scripts/ExampleRunnerTest.py
 	$(PYTHON) scripts/PatchTest.py
+	$(PYTHON) scripts/KebnfMergeTest.py
 	$(PYTHON) scripts/SdkGenerationTest.py
 	@echo "── Compiling grammar (Java target) ──"
 	@mkdir -p $(BUILD_DIR)/antlr-out
@@ -73,8 +75,8 @@ test: $(ANTLR_JAR) ## Validate grammar, parse examples, run conformance
 	@echo "── Running import visibility regressions (Python target) ──"
 	PYTHONPATH="$(CURDIR)/$(BUILD_DIR)/antlr-python" $(PYTHON) scripts/ImportVisibilityTest.py
 	@echo ""
-	@echo "── Running end-occurrence regressions (Python target) ──"
-	PYTHONPATH="$(CURDIR)/$(BUILD_DIR)/antlr-python" $(PYTHON) scripts/EndOccurrenceGrammarTest.py
+	@echo "── Running end usage regressions (Python target) ──"
+	PYTHONPATH="$(CURDIR)/$(BUILD_DIR)/antlr-python" $(PYTHON) scripts/EndUsageGrammarTest.py
 	@echo ""
 	@echo "── Running reserved keyword regressions (Python target) ──"
 	PYTHONPATH="$(CURDIR)/$(BUILD_DIR)/antlr-python" $(PYTHON) scripts/ReservedKeywordTest.py
@@ -98,6 +100,11 @@ test: $(ANTLR_JAR) ## Validate grammar, parse examples, run conformance
 	SYSML_PYTHON_DIR="$(CURDIR)/$(BUILD_DIR)/antlr-python/grammar" \
 		KERML_PYTHON_DIR="$(CURDIR)/$(BUILD_DIR)/antlr-python-kerml/grammar" \
 		$(PYTHON) scripts/LexicalStructureTest.py
+	@echo ""
+	@echo "── Running SysML production regressions, both grammars (Python target) ──"
+	SYSML_PYTHON_DIR="$(CURDIR)/$(BUILD_DIR)/antlr-python/grammar" \
+		KERML_PYTHON_DIR="$(CURDIR)/$(BUILD_DIR)/antlr-python-kerml/grammar" \
+		$(PYTHON) scripts/SysMLProductionsTest.py
 	@echo ""
 	@echo "── Parsing example files (Java target) ──"
 	@mkdir -p $(BUILD_DIR)/antlr-test

@@ -194,23 +194,11 @@ identification
 
 relationshipBody
     : SEMI
-    | LBRACE relationshipOwnedElement* RBRACE
     | LBRACE ( ownedAnnotation )* RBRACE
     ;
 
-relationshipOwnedElement
-    : ownedRelatedElement
-    | ownedAnnotation
-    ;
-
-ownedRelatedElement
-    : nonFeatureElement
-    | featureElement
-    ;
-
 dependency
-    : ( prefixMetadataAnnotation )* DEPENDENCY ( identification? FROM )? qualifiedName ( COMMA qualifiedName )* TO qualifiedName ( COMMA qualifiedName )* relationshipBody
-    | ( prefixMetadataAnnotation )* DEPENDENCY dependencyDeclaration relationshipBody
+    : ( prefixMetadataAnnotation )* DEPENDENCY dependencyDeclaration relationshipBody
     ;
 
 annotation
@@ -512,7 +500,7 @@ basicFeaturePrefix
     ;
 
 featurePrefix
-    : ( endFeaturePrefix ownedCrossFeatureMember | basicFeaturePrefix ) ( prefixMetadataMember )*
+    : ( endFeaturePrefix ( ownedCrossFeatureMember )? | basicFeaturePrefix ) ( prefixMetadataMember )*
     ;
 
 ownedCrossFeatureMember
@@ -520,8 +508,18 @@ ownedCrossFeatureMember
     ;
 
 ownedCrossFeature
-    : basicFeaturePrefix featureDeclaration
-    | basicUsagePrefix usageDeclaration?
+    : basicUsagePrefix usageDeclaration
+    | ownedCrossFeaturePrefix
+    ;
+
+// BasicUsagePrefix with at least one keyword: an owned cross feature whose
+// UsageDeclaration is empty (end ref part c;).
+ownedCrossFeaturePrefix
+    : featureDirection ( DERIVED )? ( ABSTRACT | VARIATION )? ( CONSTANT )? ( REF )?
+    | DERIVED ( ABSTRACT | VARIATION )? ( CONSTANT )? ( REF )?
+    | ( ABSTRACT | VARIATION ) ( CONSTANT )? ( REF )?
+    | CONSTANT ( REF )?
+    | REF
     ;
 
 featureDirection
@@ -581,7 +579,7 @@ typings
     ;
 
 typedBy
-    : ( COLON | TYPED BY | DEFINED BY ) featureTyping
+    : ( COLON | DEFINED BY ) featureTyping
     ;
 
 subsettings
@@ -609,8 +607,7 @@ redefines
     ;
 
 featureTyping
-    : ( SPECIALIZATION identification? )? TYPING qualifiedName ( COLON | TYPED BY ) generalType relationshipBody
-    | ownedFeatureTyping
+    : ownedFeatureTyping
     | conjugatedPortTyping
     ;
 
@@ -791,21 +788,15 @@ successionFlow
     ;
 
 flowDeclaration
-    : featureDeclaration valuePart? ( OF payloadFeatureMember )? ( FROM flowEndMember TO flowEndMember )?
-    | ( ALL )? flowEndMember TO flowEndMember
-    | usageDeclaration? valuePart? ( OF flowPayloadFeatureMember )? ( FROM flowEndMember TO flowEndMember )?
-    ;
-
-payloadFeatureMember
-    : payloadFeature
+    : usageDeclaration? valuePart? ( OF flowPayloadFeatureMember )? ( FROM flowEndMember TO flowEndMember )?
+    | flowEndMember TO flowEndMember
     ;
 
 payloadFeature
-    : identification payloadFeatureSpecializationPart valuePart?
-    | identification valuePart
+    : identification? payloadFeatureSpecializationPart valuePart?
+    | identification? valuePart
     | ownedFeatureTyping ( ownedMultiplicity )?
     | ownedMultiplicity ownedFeatureTyping
-    | identification? payloadFeatureSpecializationPart valuePart?
     ;
 
 payloadFeatureSpecializationPart
@@ -839,19 +830,11 @@ multiplicitySubset
     ;
 
 multiplicityRange
-    : MULTIPLICITY identification? multiplicityBounds typeBody
+    : LBRACK ( multiplicityExpressionMember DOT_DOT )? multiplicityExpressionMember RBRACK
     ;
 
 ownedMultiplicity
-    : ownedMultiplicityRange
-    ;
-
-ownedMultiplicityRange
-    : multiplicityBounds
-    ;
-
-multiplicityBounds
-    : LBRACK ( multiplicityExpressionMember DOT_DOT )? multiplicityExpressionMember RBRACK
+    : multiplicityRange
     ;
 
 multiplicityExpressionMember
@@ -863,17 +846,11 @@ metaclass
     ;
 
 prefixMetadataAnnotation
-    : HASH prefixMetadataFeature
-    | HASH prefixMetadataUsage
+    : HASH prefixMetadataUsage
     ;
 
 prefixMetadataMember
-    : HASH prefixMetadataFeature
-    | HASH prefixMetadataUsage
-    ;
-
-prefixMetadataFeature
-    : ownedFeatureTyping
+    : HASH prefixMetadataUsage
     ;
 
 metadataFeature
@@ -886,23 +863,7 @@ metadataFeatureDeclaration
 
 metadataBody
     : SEMI
-    | LBRACE ( metadataBodyElement )* RBRACE
     | LBRACE ( definitionMember | metadataBodyUsageMember | aliasMember | importRule )* RBRACE
-    ;
-
-metadataBodyElement
-    : nonFeatureMember
-    | metadataBodyFeatureMember
-    | aliasMember
-    | importRule
-    ;
-
-metadataBodyFeatureMember
-    : metadataBodyFeature
-    ;
-
-metadataBodyFeature
-    : FEATURE? ( COLON_GT_GT | REDEFINES )? ownedRedefinition featureSpecializationPart? valuePart? metadataBody
     ;
 
 package
@@ -1013,7 +974,6 @@ definitionBodyItem
     : importRule
     | aliasMember
     | memberPrefix definitionBodyItemContent
-    | ( sourceSuccessionMember )? memberPrefix endOccurrenceUsageElement
     | ( sourceSuccessionMember )? memberPrefix occurrenceUsageElement
     ;
 
@@ -1056,7 +1016,7 @@ basicUsagePrefix
     ;
 
 endUsagePrefix
-    : END ownedCrossFeatureMember
+    : END ( ownedCrossFeatureMember )?
     ;
 
 usageExtensionKeyword
@@ -1090,18 +1050,11 @@ usageBody
     ;
 
 defaultReferenceUsage
-    : refPrefix usage
+    : ( END )? refPrefix usage
     ;
 
 referenceUsage
     : ( endUsagePrefix | refPrefix ) REF usage
-    ;
-
-// Unnamed end feature with specialization (e.g., end :>> QualifiedName;)
-// Handles end features in connection/flow/interface definition bodies
-// where no name is given, only a redefines/subsets/typing.
-endFeatureUsage
-    : endUsagePrefix featureDeclaration usageCompletion
     ;
 
 variantReference
@@ -1109,21 +1062,13 @@ variantReference
     ;
 
 nonOccurrenceUsageElement
-    : referenceUsage
-    | endFeatureUsage
+    : defaultReferenceUsage
+    | referenceUsage
     | attributeUsage
     | enumerationUsage
     | bindingConnectorAsUsage
     | successionAsUsage
     | extendedUsage
-    | defaultReferenceUsage
-    ;
-
-// end [multiplicity] <occurrence-keyword> — e.g. end [1] port p : P;
-// The END keyword marks a feature as a connection/interface/flow endpoint.
-// The optional multiplicity constrains the end feature cardinality.
-endOccurrenceUsageElement
-    : END ( name )? ( ownedCrossMultiplicityMember )? ( NONUNIQUE )? occurrenceUsageElement
     ;
 
 occurrenceUsageElement
@@ -1242,7 +1187,7 @@ emptyMultiplicityMember
     ;
 
 occurrenceUsagePrefix
-    : basicUsagePrefix ( INDIVIDUAL )? ( portionKind )? usageExtensionKeyword*
+    : ( endUsagePrefix | basicUsagePrefix ( INDIVIDUAL )? ( portionKind )? ) usageExtensionKeyword*
     ;
 
 occurrenceUsage
@@ -1383,7 +1328,6 @@ interfaceOccurrenceUsageMember
 
 interfaceOccurrenceUsageElement
     : defaultInterfaceEnd
-    | endOccurrenceUsageElement
     | structureUsageElement
     | behaviorUsageElement
     ;
@@ -1494,7 +1438,6 @@ nonBehaviorBodyItem
     | definitionMember
     | variantUsageMember
     | nonOccurrenceUsageMember
-    | ( sourceSuccessionMember )? memberPrefix endOccurrenceUsageElement
     | ( sourceSuccessionMember )? structureUsageMember
     ;
 

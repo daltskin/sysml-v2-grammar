@@ -5,8 +5,8 @@ OMG SysML v2 KEBNF specification when translated to ANTLR4.
 
 - **Grammar version**: `2026.09.2`
 - **OMG release**: `2026-09.1`
-- **Total patches**: 54
-- **Applied**: 52
+- **Total patches**: 47
+- **Applied**: 45
 - **Skipped**: 2
 
 ## Expression scope ledger
@@ -36,6 +36,8 @@ Non-empty `functionBodyPart` ambiguity is inherited from the base grammar and re
 | 7 | Make `ASSERT` optional before `SATISFY` | satisfyRequirementUsage | Yes |
 | 8 | Add `ACTION` keyword support to `sendNode` | sendNode | Yes |
 | 9 | Add `returnParameterMember` to `caseBodyItem` | caseBodyItem | Yes |
+| 60 | An end occurrence usage: `EndUsagePrefix` in `occurrenceUsagePrefix` | occurrenceUsagePrefix | Yes |
+| 61 | An end without a kind keyword: `end` in `defaultReferenceUsage` | defaultReferenceUsage | Yes |
 
 ### Fix 1: Double-THEN in `entryTransitionMember`
 
@@ -85,6 +87,18 @@ The canonical OMG reference model uses `return` inside analysis blocks. Since an
 
 **Affected rules**: caseBodyItem
 
+### Fix 60: An end occurrence usage: `EndUsagePrefix` in `occurrenceUsagePrefix`
+
+SysML 7.13.2 declares end features as usages prefixed by `end`, with an optional owned cross feature between `end` and the kind keyword (`end connectingHub [0..1] ordered part hub : Hub;`), and the standard library, training and validation models write ends with occurrence kind keywords (`end part hub : Hub;`, `end [1] port p : P;`, `end occurrence source : Occurrence;` in `Flows::messages`). `OccurrenceUsagePrefix` (SysML 8.2.2.9.2) has `BasicUsagePrefix` only, so no occurrence usage can be an end. Added SysML's `EndUsagePrefix` (SysML 8.2.2.6.2), `end` and an optional owned cross feature (`BasicUsagePrefix UsageDeclaration`), as an alternative to `BasicUsagePrefix` and its `individual` and portion kind, as in the SysML v2 Pilot Implementation (`OccurrenceUsagePrefix` in `SysML.xtext`). An addition to the BNF, until it has these ends; every body that has occurrence usages has them.
+
+**Affected rules**: occurrenceUsagePrefix
+
+### Fix 61: An end without a kind keyword: `end` in `defaultReferenceUsage`
+
+SysML 7.13.2: the kind keyword may be omitted from an end declaration unless it has an owned cross feature, and the end is then a reference usage (`end tank : FuelTank;`). `DefaultReferenceUsage` (SysML 8.2.2.6.3) has no `end`. Added an optional `end` before its `RefPrefix`, with no owned cross feature, as the SysML v2 Pilot Implementation's `DefaultReferenceUsage` has (`SysML.xtext`). As in the BNF's `Usage`, the usage declaration may be empty (`end;`); the Pilot, whose `Identification` is never empty, requires one. The name after `end` is the end's (`end c : A;`), and an owned cross feature needs a kind keyword after it (`end e : A part c;`, `end e : A ref c;`). An addition to the BNF, until it has these ends.
+
+**Affected rules**: defaultReferenceUsage
+
 ## SLL prediction fix
 
 | # | Summary | Rules | Applied |
@@ -102,7 +116,7 @@ ANTLR4's SLL prediction mode can't distinguish `qualifiedName` from `ownedFeatur
 
 ### Fix 12: Simplify `flowEnd` after feature chain merge
 
-`ownedReferenceSubsetting` now consumes dots greedily (Fix 11), so the explicit `DOT` in `flowEnd` is never reached. Simplified to `qualifiedName ( DOT qualifiedName )*`.
+`flowEnd` is `flowEndSubsetting? flowFeatureMember` (SysML 8.2.2.16): a feature chain whose last name is the flow feature, which SLL prediction can't split from the chain prefix after Fix 11. Simplified to `qualifiedName ( DOT qualifiedName )*`.
 
 **Affected rules**: flowEnd
 
@@ -125,11 +139,9 @@ Replaced the 6-alternative `definitionBodyItem` with a factored version. After `
 | 13 | Rewrite `identification` to prevent empty match | identification | Yes |
 | 14 | Optional `identification` in annotation rules | comment, documentation, textualRepresentation | Yes |
 | 16 | Optional `identification` in namespace/type/classifier declarations | namespaceDeclaration, typeDeclaration, classifierDeclaration | Yes |
-| 17 | Optional `identification` in relationship declarations | specialization, conjugation, disjoining, subclassification, featureTyping, subsetting, redefinition, typeFeaturing | Yes |
-| 18 | Optional `identification` in definitions, packages, and other declarations | multiplicitySubset, multiplicityRange, metadataFeatureDeclaration, packageDeclaration, dependencyDeclaration, definitionDeclaration | Yes |
+| 17 | Optional `identification` in relationship declarations | specialization, conjugation, disjoining, subclassification, subsetting, redefinition, typeFeaturing | Yes |
+| 18 | Optional `identification` in definitions, packages, and other declarations | multiplicitySubset, metadataFeatureDeclaration, packageDeclaration, dependencyDeclaration, definitionDeclaration | Yes |
 | 23 | Optional `usageDeclaration` and anonymous usages | usage, usageDeclaration | Yes |
-| 24 | Optional `usageDeclaration` in `ownedCrossFeature` | ownedCrossFeature | Yes |
-| 26 | Add `endFeatureUsage` rule; reorder `nonOccurrenceUsageElement` | endFeatureUsage, nonOccurrenceUsageElement | Yes |
 | 27 | Optional `usageDeclaration` in connection/binding/succession | connectionUsage, bindingConnectorAsUsage, successionAsUsage | Yes |
 | 28 | Optional `usageDeclaration` in interface/allocation/message | interfaceUsageDeclaration, allocationUsageDeclaration, messageDeclaration | Yes |
 | 29 | Optional `usageDeclaration` in action rules | actionUsageDeclaration, performActionUsageDeclaration | Yes |
@@ -138,7 +150,9 @@ Replaced the 6-alternative `definitionBodyItem` with a factored version. After `
 | 32 | Optional `usageDeclaration` in for-loop variables | forVariableDeclarationMember | Yes |
 | 33 | Optional `usageDeclaration` in state/transition rules | guardedSuccession, exhibitStateUsage, transitionUsage | Yes |
 | 34 | Optional `usageDeclaration` in constraint/requirement/use case | constraintUsageDeclaration, satisfyRequirementUsage, includeUseCaseUsage | Yes |
-| 35 | Optional `usageDeclaration` in `flowDeclaration`; remove redundant alternative | flowDeclaration | Yes |
+| 35 | Optional `usageDeclaration` in `flowDeclaration` | flowDeclaration | Yes |
+| 59 | Allow a payload with a value only in `payloadFeature` | payloadFeature | Yes |
+| 62 | An owned cross feature with a usage prefix only | ownedCrossFeature, ownedCrossFeaturePrefix | Yes |
 
 ### Fix 13: Rewrite `identification` to prevent empty match
 
@@ -162,31 +176,19 @@ A namespace, type or classifier may be anonymous: its `Identification` is empty 
 
 Made `identification` optional in specialization, conjugation, disjoining, subclassifier, typing, subset, redefinition, and featuring declarations.
 
-**Affected rules**: specialization, conjugation, disjoining, subclassification, featureTyping, subsetting, redefinition, typeFeaturing
+**Affected rules**: specialization, conjugation, disjoining, subclassification, subsetting, redefinition, typeFeaturing
 
 ### Fix 18: Optional `identification` in definitions, packages, and other declarations
 
 Made `identification` optional in `definitionDeclaration`, `packageDeclaration`, `multiplicitySubset`, `multiplicityRange`, `dependencyDeclaration`, `metadataFeatureDeclaration`, and `metadataUsageDeclaration`.
 
-**Affected rules**: multiplicitySubset, multiplicityRange, metadataFeatureDeclaration, packageDeclaration, dependencyDeclaration, definitionDeclaration
+**Affected rules**: multiplicitySubset, metadataFeatureDeclaration, packageDeclaration, dependencyDeclaration, definitionDeclaration
 
 ### Fix 23: Optional `usageDeclaration` and anonymous usages
 
 Anonymous usages are common in SysML (e.g., `part :> Vehicle;`). Made `usageDeclaration` optional in `usage` and added `featureSpecializationPart` as a standalone alternative in `usageDeclaration`.
 
 **Affected rules**: usage, usageDeclaration
-
-### Fix 24: Optional `usageDeclaration` in `ownedCrossFeature`
-
-Made `usageDeclaration` optional in the `basicUsagePrefix` alternative.
-
-**Affected rules**: ownedCrossFeature
-
-### Fix 26: Add `endFeatureUsage` rule; reorder `nonOccurrenceUsageElement`
-
-Handles unnamed end features with specialization in connection/flow/interface definition bodies (e.g., `end :>> QualifiedName;`). Also repositions `defaultReferenceUsage` to end of `nonOccurrenceUsageElement`.
-
-**Affected rules**: endFeatureUsage, nonOccurrenceUsageElement
 
 ### Fix 27: Optional `usageDeclaration` in connection/binding/succession
 
@@ -236,32 +238,36 @@ Made `usageDeclaration` optional in `constraintUsageDeclaration`, requirement us
 
 **Affected rules**: constraintUsageDeclaration, satisfyRequirementUsage, includeUseCaseUsage
 
-### Fix 35: Optional `usageDeclaration` in `flowDeclaration`; remove redundant alternative
+### Fix 35: Optional `usageDeclaration` in `flowDeclaration`
 
-Made `usageDeclaration` optional and removed the redundant `flowEndMember TO flowEndMember` alternative (already covered by the preceding alternative with optional parts).
+Made `usageDeclaration` optional, so a flow with a payload or ends only and no name parses.
 
 **Affected rules**: flowDeclaration
+
+### Fix 59: Allow a payload with a value only in `payloadFeature`
+
+Added `identification? valuePart` to `payloadFeature`, so a payload with a name and a value only, or a value only, parses, as in the SysML v2 Pilot Implementation (`Payload` in `SysML.xtext`): a flow's or message's payload (`flow of v = 1 from a.x to b.y;`, `flow of = 1 …`) and an accept action's payload parameter (`accept v = 1;`, `accept = 1 via p;`), which uses `payloadFeature` too. This is a departure from SysML 8.2.2.16, whose `PayloadFeature` has no such alternative.
+
+**Affected rules**: payloadFeature
+
+### Fix 62: An owned cross feature with a usage prefix only
+
+`OwnedCrossFeature = BasicUsagePrefix UsageDeclaration` (SysML 8.2.2.6.2), and a `UsageDeclaration` may be empty, its `Identification` being optional, so an owned cross feature may be a usage prefix only: `end ref part c;`, `end in part c;`, `end in ref c : A;` (an end with the cross feature `ref` or `in`). With Fix 13 requiring a name or short name in `identification`, `usageDeclaration` can't be empty. Added a second alternative, `ownedCrossFeaturePrefix`: a `BasicUsagePrefix` with at least one keyword and no usage declaration. An owned cross feature still never matches empty input, so an end without one (`end part c;`) has none. This follows the BNF; the SysML v2 Pilot Implementation, whose `Identification` is never empty, requires a usage declaration in an owned cross feature. `ownedCrossFeaturePrefix` spells out `RefPrefix` and `BasicUsagePrefix` (SysML 8.2.2.6.2) with at least one keyword, so generation fails if upstream changes either of them.
+
+**Affected rules**: ownedCrossFeature, ownedCrossFeaturePrefix
 
 ## Structural optimization
 
 | # | Summary | Rules | Applied |
 |---|---------|-------|---------|
-| 15 | Simplify `rootNamespace` to `packageBodyElement* EOF` | rootNamespace | Yes |
-| 19 | Simplify `packageBody` alternatives | packageBody | Yes |
+| 15 | Add `EOF` to `rootNamespace` | rootNamespace | Yes |
 | 20 | Restructure `multiplicityPart` ordering keywords | multiplicityPart | Yes |
-| 21 | Collapse redundant `resultExpressionMember` alternatives | resultExpressionMember | Yes |
 
-### Fix 15: Simplify `rootNamespace` to `packageBodyElement* EOF`
+### Fix 15: Add `EOF` to `rootNamespace`
 
-The `namespaceBodyElement*` alternative is redundant since `packageBodyElement` encompasses all valid top-level elements. `EOF` ensures the parser consumes the entire input.
+`EOF` ensures the parser consumes the entire input.
 
 **Affected rules**: rootNamespace
-
-### Fix 19: Simplify `packageBody` alternatives
-
-Removed the `namespaceBodyElement | elementFilterMember` alternative. The extension uses only `packageBodyElement*` for package bodies.
-
-**Affected rules**: packageBody
 
 ### Fix 20: Restructure `multiplicityPart` ordering keywords
 
@@ -269,56 +275,17 @@ Made the ordering keywords (`ORDERED`, `NONUNIQUE`) combinable with `ownedMultip
 
 **Affected rules**: multiplicityPart
 
-### Fix 21: Collapse redundant `resultExpressionMember` alternatives
-
-The generator produces two alternatives where the second (`memberPrefix?`) subsumes the first (`memberPrefix`). Collapsed to a single alternative.
-
-**Affected rules**: resultExpressionMember
-
-## KerML/SysML merge fix
-
-| # | Summary | Rules | Applied |
-|---|---------|-------|---------|
-| 18b | Remove bare-bracket alternative from `multiplicityRange` | multiplicityRange | Yes |
-| 18c | Remove `multiplicityRange` from `ownedMultiplicity` | ownedMultiplicity | Yes |
-| 18d | Merge `typedBy` alternatives | typedBy | Yes |
-| 18e | Merge `typings` alternatives | typings | Yes |
-
-### Fix 18b: Remove bare-bracket alternative from `multiplicityRange`
-
-The KerML and SysML specs each define `MultiplicityRange`. The generator merges both into alternatives, but the bare-bracket form duplicates `ownedMultiplicityRange`, creating an ambiguity in `ownedMultiplicity`.
-
-**Affected rules**: multiplicityRange
-
-### Fix 18c: Remove `multiplicityRange` from `ownedMultiplicity`
-
-`multiplicityRange` is a declaration-level rule (starts with `MULTIPLICITY` keyword), not an inline modifier like `ownedMultiplicityRange` (bare `[bounds]`).
-
-**Affected rules**: ownedMultiplicity
-
-### Fix 18d: Merge `typedBy` alternatives
-
-KerML defines `TypedBy` with `(COLON | TYPED BY) ownedFeatureTyping`. SysML overrides with `(COLON | DEFINED BY) featureTyping`. Since `featureTyping` includes `ownedFeatureTyping`, the `COLON` prefix is ambiguous. Merged into one alternative.
-
-**Affected rules**: typedBy
-
-### Fix 18e: Merge `typings` alternatives
-
-Same issue as 18d: `ownedFeatureTyping` vs `featureTyping` in comma-separated list. `featureTyping` is the superset, so use it for both.
-
-**Affected rules**: typings
-
 ## ANTLR warning suppression
 
 | # | Summary | Rules | Applied |
 |---|---------|-------|---------|
-| 38 | Remove redundant `?`/`*` on epsilon-capable sub-rules (warning 154) | featurePrefix, resultExpressionMember, endUsagePrefix, sendNode, returnParameterMember, requirementConstraintMember, framedConcernMember | Yes |
+| 38 | Remove redundant `?`/`*` on epsilon-capable sub-rules (warning 154) | resultExpressionMember, sendNode, returnParameterMember, requirementConstraintMember, framedConcernMember | Yes |
 
 ### Fix 38: Remove redundant `?`/`*` on epsilon-capable sub-rules (warning 154)
 
-ANTLR warning(154) fires when an optional block `(…)?` or `(…)*` contains an alternative that can already match the empty string. Removed redundant markers in `featurePrefix`, `resultExpressionMember`, `endUsagePrefix`, `sendNode`, `returnParameterMember`, `requirementConstraintMember`, and `framedConcernMember`.
+ANTLR warning(154) fires when an optional block `(…)?` or `(…)*` contains an alternative that can already match the empty string. Removed redundant markers in `resultExpressionMember`, `sendNode`, `returnParameterMember`, `requirementConstraintMember`, and `framedConcernMember`.
 
-**Affected rules**: featurePrefix, resultExpressionMember, endUsagePrefix, sendNode, returnParameterMember, requirementConstraintMember, framedConcernMember
+**Affected rules**: resultExpressionMember, sendNode, returnParameterMember, requirementConstraintMember, framedConcernMember
 
 ## Target compatibility
 
@@ -336,10 +303,8 @@ The Go ANTLR runtime generates exported methods from rule names. Rules named `em
 
 | # | Summary | Rules | Applied |
 |---|---------|-------|---------|
-| 40 | Add `endOccurrenceUsageElement` for `end [mult] port/item/part` | definitionBodyItem, endOccurrenceUsageElement, interfaceOccurrenceUsageElement | Yes |
 | 41 | Allow bare `NOT SATISFY` without `ASSERT` prefix | satisfyRequirementUsage | Yes |
 | 42 | Handle `//*..*/` block comments in `REGULAR_COMMENT` lexer rule | REGULAR_COMMENT (lexer rule) | Yes |
-| 43 | Allow optional name and `nonunique` in `endOccurrenceUsageElement` | endOccurrenceUsageElement | Yes |
 | 44 | SysML's unreserved keywords are names | name, unreservedKeyword | Yes |
 | 45 | Reorder `actionNodeMember` before `behaviorUsageMember` in `actionBehaviorMember` | actionBehaviorMember | Yes |
 | 46 | Track cascading parse errors in `SysML.sysml` metadata defs | (cascading — no rule change needed) | Yes |
@@ -348,13 +313,6 @@ The Go ANTLR runtime generates exported methods from rule names. Rules named `em
 | 49 | Allow `REF` in body parameter declarations for `{in ref ...}` blocks | feature | Yes |
 | 50 | Allow `REGULAR_COMMENT` as a no-op expression in `baseExpression` | baseExpression | Yes |
 | 51 | Allow `definitionBodyItem` in `functionBodyPart` for body expressions | functionBodyPart | Yes |
-| 54 | Allow typed ends in shared non-behavior body items | nonBehaviorBodyItem | Yes |
-
-### Fix 40: Add `endOccurrenceUsageElement` for `end [mult] port/item/part`
-
-Official SysML v2 training and validation models use `end [1] port p : P`, `end [0..1] item c : C`, and `end port sp : OutPort` inside connection, interface, and flow definition bodies. Added `endOccurrenceUsageElement : END (ownedCrossMultiplicityMember)? occurrenceUsageElement` and referenced it from `definitionBodyItem` and `interfaceOccurrenceUsageElement`.
-
-**Affected rules**: definitionBodyItem, endOccurrenceUsageElement, interfaceOccurrenceUsageElement
 
 ### Fix 41: Allow bare `NOT SATISFY` without `ASSERT` prefix
 
@@ -367,12 +325,6 @@ The official OMG example `RequirementTest.sysml` uses `not satisfy r1 by p;` wit
 Official OMG SysML v2 training/validation files use `//* ... */` to comment out code blocks. `REGULAR_COMMENT` is `'/*' .*? '*/' | '//*' .*? '*/'`, so it also matches the `//*` form. ANTLR's longest match makes `REGULAR_COMMENT` win over `SINGLE_LINE_NOTE` for a `//* ... */`.
 
 **Affected rules**: REGULAR_COMMENT (lexer rule)
-
-### Fix 43: Allow optional name and `nonunique` in `endOccurrenceUsageElement`
-
-Official OMG standard library and examples use `end theCauses [*] occurrence theCause :> causes`, `end inCart[0..1] item cart : ShoppingCart`, and `end [0..*] nonunique item selectedProduct`. Added optional `name` after END and optional `NONUNIQUE` before the occurrence keyword.
-
-**Affected rules**: endOccurrenceUsageElement
 
 ### Fix 44: SysML's unreserved keywords are names
 
@@ -422,12 +374,6 @@ VehicleGeometryAndCoordinateFrames.sysml uses `private attribute` inside a `->fo
 
 **Affected rules**: functionBodyPart
 
-### Fix 54: Allow typed ends in shared non-behavior body items
-
-The 2026-09 library declares `end occurrence source/target` inside `Flows::messages`, an action usage. Formal SysML 2.0 8.2.2.6.2 defines `EndUsagePrefix`, but 8.2.2.9.2 and 8.2.2.17 do not admit it on occurrence usages in `NonBehaviorBodyItem`. The [Pilot's `OccurrenceUsagePrefix`](https://github.com/Systems-Modeling/SysML-v2-Pilot-Implementation/blob/a9676a3c4825201b270b59289bf284154842bde1/org.omg.sysml.xtext/src/org/omg/sysml/xtext/SysML.xtext#L836-L843) does admit `EndUsagePrefix`. This intentional BNF compatibility extension reuses `endOccurrenceUsageElement` from Fixes 40/43, with the same visibility and optional source-succession prefix as ordinary structure members. It applies to all shared body contexts, not just the `messages` declaration. Tracked in [PR #18](https://github.com/daltskin/sysml-v2-grammar/pull/18). Remove this alternative when the upstream BNF supplies an equivalent typed-end route, retaining the positive/negative regressions in `scripts/EndOccurrenceGrammarTest.py`. Generation fails visibly if the expected upstream body rule changes.
-
-**Affected rules**: nonBehaviorBodyItem
-
 ## Extension
 
 | # | Summary | Rules | Applied |
@@ -444,13 +390,13 @@ Skipped because the direct ``AS`` classification alternative covers the same par
 
 | # | Summary | Rules | Applied |
 |---|---------|-------|---------|
-| 52 | Remove 45 unreachable parser rules | (45 rules removed) | Yes |
+| 52 | Remove 54 unreachable parser rules | (54 rules removed) | Yes |
 
-### Fix 52: Remove 45 unreachable parser rules
+### Fix 52: Remove 54 unreachable parser rules
 
-Removed 45 parser rules unreachable from `rootNamespace`: definitions that other fixes left behind, or that no production references.
+Removed 54 parser rules unreachable from `rootNamespace`: definitions that other fixes left behind, or that no production references.
 
-**Affected rules**: (45 rules removed)
+**Affected rules**: (54 rules removed)
 
 ---
 

@@ -121,7 +121,7 @@ grammar artifacts, contribution zip, and all generated language SDKs.
 The OMG KEBNF spec has known ambiguities and omissions that require post-generation patches. These are applied automatically by `generate_grammar.py` and documented in [grammar/SysML-PATCHES.md](grammar/SysML-PATCHES.md) and [grammar/KerML-PATCHES.md](grammar/KerML-PATCHES.md). When a new upstream release introduces new constructs that fail conformance:
 
 1. Identify failing files: `make test` or `python scripts/conformance.py --verbose` (`--language sysml|kerml` for one language)
-2. Add the fix to `scripts/patches.json`, keyed by its fix number (`replace` lists its `old`/`new` texts), with the grammars it applies to in its `language` list: `["sysml"]`, `["kerml"]`, or `["sysml", "kerml"]`. A fix of a KerML production is `["sysml", "kerml"]` when both grammars need it, as the SysML grammar contains the KerML productions; it is `["kerml"]` when the SysML grammar doesn't need it, because SysML has its own production or fix for the construct, so the SysML grammar stays unchanged. A fix whose `old` text only occurs in the SysML grammar (e.g. a rule merged from both KEBNF files) is `["sysml"]`. The patches are applied in the file's order, so a new fix goes before Fix 52, which removes the rules left unreachable and comes last
+2. Add the fix to `scripts/patches.json`, keyed by its fix number (`replace` lists its `old`/`new` texts), with the grammars it applies to in its `language` list: `["sysml"]`, `["kerml"]`, or `["sysml", "kerml"]`. A fix of a KerML production is `["sysml", "kerml"]` when both grammars need it, as the SysML grammar contains the KerML productions SysML doesn't define itself; it is `["kerml"]` when the SysML grammar doesn't need it, because SysML has its own production or fix for the construct, so the SysML grammar stays unchanged. A fix whose `old` text only occurs in the SysML grammar (e.g. a production SysML defines itself) is `["sysml"]`. The patches are applied in the file's order, so a new fix goes before Fix 52, which removes the rules left unreachable and comes last
 3. Re-generate: `make generate`
 4. Re-test: `make test`
 
@@ -159,7 +159,7 @@ The OMG KEBNF spec has known ambiguities and omissions that require post-generat
 3. **Transform** — Converts to ANTLR4 with precedence-climbing expressions, keyword extraction, and spec-ambiguity patches ([SysML](grammar/SysML-PATCHES.md), [KerML](grammar/KerML-PATCHES.md))
 4. **Generate** — Writes split lexer/parser `.g4` grammars
 
-The same generator writes the KerML grammar, from the KerML KEBNF alone, rooted at KerML's `rootNamespace` (`--language kerml` generates only it, `--language sysml` only the SysML grammar). In `generate_grammar.py`, the generic part (KEBNF parser, ANTLR4 transformer, patch mechanism) knows no language; the KerML section (expressions, rule transforms, notes and comments) refers to nothing of SysML; the SysML section adds its own transforms. The patches are data, in `scripts/patches.json`, applied in the file's order; each one's `language` list names the grammars it applies to (see the Patch Workflow above).
+The SysML grammar is generated from the KerML KEBNF and then the SysML KEBNF: a production the SysML KEBNF defines replaces KerML's production of the same name, as SysML's textual notation is its own where it differs from KerML's (SysML 8.1, 8.2.2), and a production only the KerML KEBNF defines stays, as SysML's productions refer to it (expressions, names, feature chains). A lexical rule both define has the alternatives of both: `RESERVED_KEYWORD` and the rules both define alike (`SPECIALIZES`, `SUBSETS`, `REFERENCES`, `CROSSES`, `REDEFINES`). Each KEBNF file defines a rule once; generation stops with an error otherwise. The same generator writes the KerML grammar, from the KerML KEBNF alone, rooted at KerML's `rootNamespace` (`--language kerml` generates only it, `--language sysml` only the SysML grammar). In `generate_grammar.py`, the generic part (KEBNF parser, ANTLR4 transformer, patch mechanism) knows no language; the KerML section (expressions, rule transforms, notes and comments) refers to nothing of SysML; the SysML section adds its own transforms. The patches are data, in `scripts/patches.json`, applied in the file's order; each one's `language` list names the grammars it applies to (see the Patch Workflow above).
 
 ## KerML Grammar
 
@@ -277,19 +277,18 @@ Examples:
 | `2026.01.1` | Bug fix or improvement (same OMG spec) |
 | `2026.03.0` | First release from new OMG `2026-03` (REV resets) |
 
-To bump the revision before a new release:
+[CHANGELOG.md](CHANGELOG.md) always starts with a `## [Unreleased]` section, on `main` too: a pull request adds its changes there. A release bumps the revision, which turns `[Unreleased]` into the new version's section and adds a new, empty `[Unreleased]` above it. With no entries in `[Unreleased]` the release notes would be empty, and the bump stops without changing anything:
 
 ```bash
-make bump-revision     # 2026.01.0 → 2026.01.1
-git add scripts/config.json
+make bump-revision     # 2026.01.0 → 2026.01.1, [Unreleased] → [2026.01.1]
+git add scripts/config.json CHANGELOG.md
 git commit -m "chore: bump grammar version to $(jq -r .grammar_version scripts/config.json)"
 ```
 
 When the `watch-upstream` workflow detects a new OMG release, it automatically
-resets the version to `YYYY.MM.0` if the release month changes. For an upstream
-update within the same month (e.g., `2026-09` → `2026-09.1`), it increments the
-current grammar revision instead, avoiding reuse of an existing release version.
-The upstream suffix is not the grammar revision counter.
+resets the version to `YYYY.MM.0` if the release month or year changes. For an upstream update within the same month (e.g., `2026-09` → `2026-09.1`), it increments the current grammar revision instead, avoiding reuse of an existing release version. The upstream suffix is not the grammar revision counter.
+It also adds an entry naming the OMG release to the `[Unreleased]` section of [CHANGELOG.md](CHANGELOG.md) and turns that section into the new version's (`scripts/changelog.py`), so the version also lists the changes merged since the last release; extend it in the pull request with any migration or compatibility notes. Pull requests not yet merged add their entries to the new, empty `[Unreleased]` section after a rebase.
+Reruns leave an existing open upstream-update pull request's branch unchanged, preserving any manually added release notes.
 
 ## Contributing to grammars-v4
 
