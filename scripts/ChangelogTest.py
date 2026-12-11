@@ -3,8 +3,12 @@
 
 from __future__ import annotations
 
+import os
+import subprocess
 import sys
+import textwrap
 import unittest
+from pathlib import Path
 
 from changelog import ChangelogError, release
 
@@ -110,6 +114,50 @@ class UpstreamReleaseTest(unittest.TestCase):
     def test_refused_for_an_invalid_tag(self) -> None:
         with self.assertRaisesRegex(ChangelogError, "invalid OMG release tag"):
             release(CHANGELOG, "2026.10.0", "2026-10-rc1")
+
+
+class UpstreamPullRequestTest(unittest.TestCase):
+    def run_creation(self, lookup: str) -> subprocess.CompletedProcess[str]:
+        workflow = (
+            Path(__file__).resolve().parent.parent
+            / ".github"
+            / "workflows"
+            / "watch-upstream.yml"
+        ).read_text()
+        step = workflow.split("      - name: Create Pull Request\n", 1)[1]
+        script = textwrap.dedent(step.split("        run: |\n", 1)[1])
+        stubs = f"""
+gh() {{
+  if [[ "$*" != "pr list "* ]]; then
+    echo "unexpected gh mutation" >&2
+    return 99
+  fi
+  {lookup}
+}}
+git() {{
+  echo "unexpected git mutation" >&2
+  return 99
+}}
+"""
+        return subprocess.run(
+            ["bash", "--noprofile", "--norc", "-eo", "pipefail", "-c", stubs + script],
+            env={**os.environ, "LATEST": "2026-10"},
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+
+    def test_existing_pull_request_preserves_branch_and_release_notes(self) -> None:
+        result = self.run_creation("echo 42")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("PR #42 already exists", result.stdout)
+        self.assertNotIn("unexpected", result.stderr)
+
+    def test_failed_lookup_stops_before_changing_the_branch(self) -> None:
+        result = self.run_creation("echo 'lookup failed' >&2; return 1")
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("lookup failed", result.stderr)
+        self.assertNotIn("unexpected", result.stderr)
 
 
 if __name__ == "__main__":
