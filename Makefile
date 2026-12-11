@@ -75,8 +75,8 @@ test: $(ANTLR_JAR) ## Validate grammar, parse examples, run conformance
 	@echo "── Running import visibility regressions (Python target) ──"
 	PYTHONPATH="$(CURDIR)/$(BUILD_DIR)/antlr-python" $(PYTHON) scripts/ImportVisibilityTest.py
 	@echo ""
-	@echo "── Running end-occurrence regressions (Python target) ──"
-	PYTHONPATH="$(CURDIR)/$(BUILD_DIR)/antlr-python" $(PYTHON) scripts/EndOccurrenceGrammarTest.py
+	@echo "── Running end usage regressions (Python target) ──"
+	PYTHONPATH="$(CURDIR)/$(BUILD_DIR)/antlr-python" $(PYTHON) scripts/EndUsageGrammarTest.py
 	@echo ""
 	@echo "── Running reserved keyword regressions (Python target) ──"
 	PYTHONPATH="$(CURDIR)/$(BUILD_DIR)/antlr-python" $(PYTHON) scripts/ReservedKeywordTest.py
