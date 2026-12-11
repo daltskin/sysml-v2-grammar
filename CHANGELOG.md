@@ -21,6 +21,7 @@
 - SysML: the keywords accepted as names follow SysML's reserved-keyword list (SysML 8.2.2.1.2, KerML 8.2.2.6). The 33 words only KerML reserves, such as `class`, `struct` and `namespace`, are now names; `crosses`, `language` and `locale` are reserved. `new` stays reserved (KerML 7.4.9.3). The parse tree shape of `name` is unchanged.
 - **Breaking:** SysML: ends are declared as SysML 7.13.2 declares them, with `EndUsagePrefix` (SysML 8.2.2.6.2). An owned cross feature, a usage prefix and a usage declaration, goes between `end` and the kind keyword (`end e : A part c;`, `end in e part c : A;`, `end [0..*] ordered part c : A;`, `end ref part c;`), and an end without a kind keyword is a reference usage named by the end (`end c : A;`). Before, an end without a kind keyword had KerML's feature declaration after an owned cross feature that took the end's name, and an end occurrence usage took only a name, a multiplicity and `nonunique` after `end`.
 - SysML: a generated parser's first parse of a model is much faster: usage declarations no longer need full-context prediction, which the former end without a kind keyword caused in every usage declaration.
+- SysML: an alias in a definition or usage body, and in a requirement, view definition, view or body expression body, is an `aliasMember`, as in a package body (SysML 8.2.2.6.1). Fix 25 no longer copies its tokens into `definitionBodyItemContent`, which loses its `ALIAS` alternative.
 
 ### Changed
 

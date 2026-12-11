@@ -435,12 +435,12 @@
       "sysml"
     ],
     "summary": "Factor `definitionBodyItem` for SLL prediction",
-    "description": "Replaced the 6-alternative `definitionBodyItem` with a factored version. After `memberPrefix` is consumed, the next token (`ALIAS`, `VARIANT`, keyword, or identifier) unambiguously selects the branch, reducing the SLL prediction DFA.",
+    "description": "Replaced the 6-alternative `definitionBodyItem` with a factored version. After `memberPrefix` is consumed, the next token (`VARIANT`, keyword, or identifier) unambiguously selects the branch, reducing the SLL prediction DFA. `aliasMember` stays an alternative of its own (SysML 8.2.2.6.1), so an alias in a definition or usage body is an `aliasMember`, as in a package body.",
     "comment": "Fix 25: SLL definitionBodyItem factoring.",
     "replace": [
       {
         "old": "definitionBodyItem\n    : definitionMember\n    | variantUsageMember\n    | nonOccurrenceUsageMember\n    | ( sourceSuccessionMember )? occurrenceUsageMember\n    | aliasMember\n    | importRule\n    ;",
-        "new": "definitionBodyItem\n    : importRule\n    | memberPrefix definitionBodyItemContent\n    | ( sourceSuccessionMember )? memberPrefix occurrenceUsageElement\n    ;\n\n// Factored dispatch: after memberPrefix is consumed, the next token\n// (ALIAS, VARIANT, keyword, or identifier) unambiguously selects the branch.\n// This reduces the SLL prediction DFA from 6 nullable-prefix alternatives to 3+4.\ndefinitionBodyItemContent\n    : ALIAS ( LT name GT )? ( name )? FOR qualifiedName relationshipBody\n    | VARIANT variantUsageElement\n    | definitionElement\n    | nonOccurrenceUsageElement\n    ;"
+        "new": "definitionBodyItem\n    : importRule\n    | aliasMember\n    | memberPrefix definitionBodyItemContent\n    | ( sourceSuccessionMember )? memberPrefix occurrenceUsageElement\n    ;\n\n// Factored dispatch: after memberPrefix is consumed, the next token\n// (VARIANT, keyword, or identifier) unambiguously selects the branch.\n// aliasMember stays an alternative of its own (SysML 8.2.2.6.1), selected by\n// ALIAS after its optional visibility.\ndefinitionBodyItemContent\n    : VARIANT variantUsageElement\n    | definitionElement\n    | nonOccurrenceUsageElement\n    ;"
       }
     ]
   },

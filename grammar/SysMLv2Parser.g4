@@ -972,16 +972,17 @@ definitionBody
 
 definitionBodyItem
     : importRule
+    | aliasMember
     | memberPrefix definitionBodyItemContent
     | ( sourceSuccessionMember )? memberPrefix occurrenceUsageElement
     ;
 
 // Factored dispatch: after memberPrefix is consumed, the next token
-// (ALIAS, VARIANT, keyword, or identifier) unambiguously selects the branch.
-// This reduces the SLL prediction DFA from 6 nullable-prefix alternatives to 3+4.
+// (VARIANT, keyword, or identifier) unambiguously selects the branch.
+// aliasMember stays an alternative of its own (SysML 8.2.2.6.1), selected by
+// ALIAS after its optional visibility.
 definitionBodyItemContent
-    : ALIAS ( LT name GT )? ( name )? FOR qualifiedName relationshipBody
-    | VARIANT variantUsageElement
+    : VARIANT variantUsageElement
     | definitionElement
     | nonOccurrenceUsageElement
     ;
