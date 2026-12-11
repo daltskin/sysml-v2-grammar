@@ -3,7 +3,7 @@
 Post-generation patches applied to the ANTLR4 grammar to fix known issues in the
 OMG SysML v2 KEBNF specification when translated to ANTLR4.
 
-- **Grammar version**: `2026.09.2`
+- **Grammar version**: `2026.09.3`
 - **OMG release**: `2026-09.1`
 - **Total patches**: 47
 - **Applied**: 45
