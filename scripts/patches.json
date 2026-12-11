@@ -124,26 +124,26 @@
     ],
     "summary": "Merge `qualifiedName | ownedFeatureChain` alternatives",
     "description": "ANTLR4's SLL prediction mode can't distinguish `qualifiedName` from `ownedFeatureChain` because they share the same prefix. Merged ~15 rules with `qualifiedName | ownedFeatureChain` patterns into `qualifiedName ( DOT qualifiedName )*`. Patterns A\u2013H cover named rules, inline alternatives, and `featureChain` variants.",
-    "comment": "(Former Fix 10 \"Define missing calculationUsageDeclaration\" removed: obsolete as of the OMG 2026-05 release, which rewrote CalculationUsage to use ActionUsageDeclaration and dropped the dangling CalculationUsageDeclaration reference, so no stub is emitted anymore.)\nFix 11: SLL mode ambiguity with qualifiedName | ownedFeatureChain.\nKerML's GeneralType (KerML 8.2.4.1.2), which OwnedSubsetting, OwnedFeatureTyping and OwnedRedefinition are, is [QualifiedName] | OwnedFeatureChain, and other productions have the same alternatives.\nIn SLL prediction mode, ANTLR can't distinguish between qualifiedName (matches just 'name') and ownedFeatureChain (starts with qualifiedName then DOT) because they share the same prefix.\nSLL resolves to the first alternative, consuming just the name and leaving DOT unexpected.\nFix: merge these into a single unambiguous production: qualifiedName ( DOT qualifiedName )*\nThis handles both simple names and dot-separated feature chains.\nPattern A: Rules with 'generalType | qualifiedName | ownedFeatureChain'\nPattern B: Rules with 'qualifiedName | ownedFeatureChain'\nPattern C: Rules with 'qualifiedName | featureChain'\nPattern D: featureChainMember has 3 alternatives that overlap\nPattern E: instantiatedTypeMember overlaps\nPattern F: Inline ( qualifiedName | featureChain ) in rules\nPattern G: Inline ( qualifiedName | ownedFeatureChain ) in rules\nPattern H: chainingDeclaration's ( ownedFeatureChaining | featureChain )",
+    "comment": "(Former Fix 10 \"Define missing calculationUsageDeclaration\" removed: obsolete as of the OMG 2026-05 release, which rewrote CalculationUsage to use ActionUsageDeclaration and dropped the dangling CalculationUsageDeclaration reference, so no stub is emitted anymore.)\nFix 11: SLL mode ambiguity with qualifiedName | ownedFeatureChain.\nKerML's GeneralType (KerML 8.2.4.1.2) and SysML's OwnedSubsetting, OwnedFeatureTyping and OwnedRedefinition (SysML 8.2.2.6.5) are [QualifiedName] | OwnedFeatureChain, and other productions have the same alternatives.\nIn SLL prediction mode, ANTLR can't distinguish between qualifiedName (matches just 'name') and ownedFeatureChain (starts with qualifiedName then DOT) because they share the same prefix.\nSLL resolves to the first alternative, consuming just the name and leaving DOT unexpected.\nFix: merge these into a single unambiguous production: qualifiedName ( DOT qualifiedName )*\nThis handles both simple names and dot-separated feature chains.\nPattern A: SysML's owned specializations, 'qualifiedName | ownedFeatureChain'\nPattern B: Rules with 'qualifiedName | ownedFeatureChain'\nPattern C: Rules with 'qualifiedName | featureChain'\nPattern D: featureChainMember has 3 alternatives that overlap\nPattern E: instantiatedTypeMember overlaps\nPattern F: Inline ( qualifiedName | featureChain ) in rules\nPattern G: Inline ( qualifiedName | ownedFeatureChain ) in rules\nPattern H: chainingDeclaration's ( ownedFeatureChaining | featureChain )",
     "replace": [
       {
-        "old": "ownedSubsetting\n    : generalType\n    | qualifiedName\n    | ownedFeatureChain\n    ;",
+        "old": "ownedSubsetting\n    : qualifiedName\n    | ownedFeatureChain\n    ;",
         "new": "ownedSubsetting\n    : qualifiedName ( DOT qualifiedName )*\n    ;"
       },
       {
-        "old": "ownedReferenceSubsetting\n    : generalType\n    | qualifiedName\n    | ownedFeatureChain\n    ;",
+        "old": "ownedReferenceSubsetting\n    : qualifiedName\n    | ownedFeatureChain\n    ;",
         "new": "ownedReferenceSubsetting\n    : qualifiedName ( DOT qualifiedName )*\n    ;"
       },
       {
-        "old": "ownedCrossSubsetting\n    : generalType\n    | qualifiedName\n    | ownedFeatureChain\n    ;",
+        "old": "ownedCrossSubsetting\n    : qualifiedName\n    | ownedFeatureChain\n    ;",
         "new": "ownedCrossSubsetting\n    : qualifiedName ( DOT qualifiedName )*\n    ;"
       },
       {
-        "old": "ownedRedefinition\n    : generalType\n    | qualifiedName\n    | ownedFeatureChain\n    ;",
+        "old": "ownedRedefinition\n    : qualifiedName\n    | ownedFeatureChain\n    ;",
         "new": "ownedRedefinition\n    : qualifiedName ( DOT qualifiedName )*\n    ;"
       },
       {
-        "old": "ownedFeatureTyping\n    : generalType\n    | qualifiedName\n    | ownedFeatureChain\n    ;",
+        "old": "ownedFeatureTyping\n    : qualifiedName\n    | ownedFeatureChain\n    ;",
         "new": "ownedFeatureTyping\n    : qualifiedName ( DOT qualifiedName )*\n    ;"
       },
       {
@@ -179,7 +179,7 @@
         "new": "ownedDisjoining\n    : qualifiedName ( DOT qualifiedName )*\n    ;"
       },
       {
-        "old": "featureChainMember\n    : featureReferenceMember\n    | ownedFeatureChainMember\n    | qualifiedName\n    ;",
+        "old": "featureChainMember\n    : qualifiedName\n    | ownedFeatureChainMember\n    ;",
         "new": "featureChainMember\n    : qualifiedName ( DOT qualifiedName )*\n    ;"
       },
       {
@@ -206,11 +206,11 @@
       "sysml"
     ],
     "summary": "Simplify `flowEnd` after feature chain merge",
-    "description": "`ownedReferenceSubsetting` now consumes dots greedily (Fix 11), so the explicit `DOT` in `flowEnd` is never reached. Simplified to `qualifiedName ( DOT qualifiedName )*`.",
-    "comment": "Fix 12: flowEnd rule has ( ownedReferenceSubsetting DOT )? which conflicts with Fix 11.\nownedReferenceSubsetting now consumes dots greedily, so the explicit DOT is never reached.\nflowEnd is semantically a feature chain (prefix.flowFeature), so simplify it.",
+    "description": "`flowEnd` is `flowEndSubsetting? flowFeatureMember` (SysML 8.2.2.16): a feature chain whose last name is the flow feature, which SLL prediction can't split from the chain prefix after Fix 11. Simplified to `qualifiedName ( DOT qualifiedName )*`.",
+    "comment": "Fix 12: flowEnd is a feature chain (prefix.flowFeature): flowEndSubsetting? flowFeatureMember.\nSLL prediction can't tell where the prefix ends, so simplify it to a feature chain, as Fix 11 does for the other chains.",
     "replace": [
       {
-        "old": "flowEnd\n    : ( ownedReferenceSubsetting DOT )? flowFeatureMember\n    | ( flowEndSubsetting )? flowFeatureMember\n    ;",
+        "old": "flowEnd\n    : ( flowEndSubsetting )? flowFeatureMember\n    ;",
         "new": "flowEnd\n    : qualifiedName ( DOT qualifiedName )*\n    ;"
       }
     ]
@@ -260,12 +260,12 @@
     "language": [
       "sysml"
     ],
-    "summary": "Simplify `rootNamespace` to `packageBodyElement* EOF`",
-    "description": "The `namespaceBodyElement*` alternative is redundant since `packageBodyElement` encompasses all valid top-level elements. `EOF` ensures the parser consumes the entire input.",
-    "comment": "Fix 15: rootNamespace should only match packageBodyElement* EOF.",
+    "summary": "Add `EOF` to `rootNamespace`",
+    "description": "`EOF` ensures the parser consumes the entire input.",
+    "comment": "Fix 15: rootNamespace is the whole text: packageBodyElement* EOF.",
     "replace": [
       {
-        "old": "rootNamespace\n    : namespaceBodyElement*\n    | packageBodyElement*\n    ;",
+        "old": "rootNamespace\n    : packageBodyElement*\n    ;",
         "new": "rootNamespace\n    : packageBodyElement* EOF\n    ;"
       }
     ]
@@ -378,81 +378,6 @@
       }
     ]
   },
-  "18b": {
-    "category": "KerML/SysML merge fix",
-    "language": [
-      "sysml"
-    ],
-    "summary": "Remove bare-bracket alternative from `multiplicityRange`",
-    "description": "The KerML and SysML specs each define `MultiplicityRange`. The generator merges both into alternatives, but the bare-bracket form duplicates `ownedMultiplicityRange`, creating an ambiguity in `ownedMultiplicity`.",
-    "comment": "Fix 18b: Remove bare-bracket alternative from multiplicityRange.",
-    "replace": [
-      {
-        "old": "multiplicityRange\n    : MULTIPLICITY identification? multiplicityBounds typeBody\n    | LBRACK ( multiplicityExpressionMember DOT_DOT )? multiplicityExpressionMember RBRACK\n    ;",
-        "new": "multiplicityRange\n    : MULTIPLICITY identification? multiplicityBounds typeBody\n    ;"
-      }
-    ]
-  },
-  "18c": {
-    "category": "KerML/SysML merge fix",
-    "language": [
-      "sysml"
-    ],
-    "summary": "Remove `multiplicityRange` from `ownedMultiplicity`",
-    "description": "`multiplicityRange` is a declaration-level rule (starts with `MULTIPLICITY` keyword), not an inline modifier like `ownedMultiplicityRange` (bare `[bounds]`).",
-    "comment": "Fix 18c: Remove multiplicityRange from ownedMultiplicity.",
-    "replace": [
-      {
-        "old": "ownedMultiplicity\n    : ownedMultiplicityRange\n    | multiplicityRange\n    ;",
-        "new": "ownedMultiplicity\n    : ownedMultiplicityRange\n    ;"
-      }
-    ]
-  },
-  "18d": {
-    "category": "KerML/SysML merge fix",
-    "language": [
-      "sysml"
-    ],
-    "summary": "Merge `typedBy` alternatives",
-    "description": "KerML defines `TypedBy` with `(COLON | TYPED BY) ownedFeatureTyping`. SysML overrides with `(COLON | DEFINED BY) featureTyping`. Since `featureTyping` includes `ownedFeatureTyping`, the `COLON` prefix is ambiguous. Merged into one alternative.",
-    "comment": "Fix 18d: Merge KerML/SysML typedBy alternatives to fix ambiguity.",
-    "replace": [
-      {
-        "old": "typedBy\n    : ( COLON | TYPED BY ) ownedFeatureTyping\n    | ( COLON | DEFINED BY ) featureTyping\n    ;",
-        "new": "typedBy\n    : ( COLON | TYPED BY | DEFINED BY ) featureTyping\n    ;"
-      }
-    ]
-  },
-  "18e": {
-    "category": "KerML/SysML merge fix",
-    "language": [
-      "sysml"
-    ],
-    "summary": "Merge `typings` alternatives",
-    "description": "Same issue as 18d: `ownedFeatureTyping` vs `featureTyping` in comma-separated list. `featureTyping` is the superset, so use it for both.",
-    "comment": "Fix 18e: Merge KerML/SysML typings alternatives to fix ambiguity.",
-    "replace": [
-      {
-        "old": "typings\n    : typedBy ( COMMA ownedFeatureTyping )*\n    | typedBy ( COMMA featureTyping )*\n    ;",
-        "new": "typings\n    : typedBy ( COMMA featureTyping )*\n    ;"
-      }
-    ]
-  },
-  "19": {
-    "category": "Structural optimization",
-    "language": [
-      "sysml"
-    ],
-    "summary": "Simplify `packageBody` alternatives",
-    "description": "Removed the `namespaceBodyElement | elementFilterMember` alternative. The extension uses only `packageBodyElement*` for package bodies.",
-    "comment": "Fix 19: Remove extra namespaceBodyElement alternative from packageBody.",
-    "replace": [
-      {
-        "old": "packageBody\n    : SEMI\n    | LBRACE ( namespaceBodyElement | elementFilterMember )* RBRACE\n    | LBRACE packageBodyElement* RBRACE\n    ;",
-        "new": "packageBody\n    : SEMI\n    | LBRACE packageBodyElement* RBRACE\n    ;"
-      }
-    ]
-  },
   "20": {
     "category": "Structural optimization",
     "language": [
@@ -466,21 +391,6 @@
       {
         "old": "multiplicityPart\n    : ownedMultiplicity\n    | ( ownedMultiplicity )? ( ORDERED ( NONUNIQUE )? | NONUNIQUE ( ORDERED )? )\n    ;",
         "new": "multiplicityPart\n    : ownedMultiplicity ( ORDERED ( NONUNIQUE )? | NONUNIQUE ( ORDERED )? )?\n    | ( ORDERED ( NONUNIQUE )? | NONUNIQUE ( ORDERED )? )\n    ;"
-      }
-    ]
-  },
-  "21": {
-    "category": "Structural optimization",
-    "language": [
-      "sysml"
-    ],
-    "summary": "Collapse redundant `resultExpressionMember` alternatives",
-    "description": "The generator produces two alternatives where the second (`memberPrefix?`) subsumes the first (`memberPrefix`). Collapsed to a single alternative.",
-    "comment": "Fix 21: resultExpressionMember simplification.",
-    "replace": [
-      {
-        "old": "resultExpressionMember\n    : memberPrefix ownedExpression\n    | memberPrefix? ownedExpression\n    ;",
-        "new": "resultExpressionMember\n    : memberPrefix? ownedExpression\n    ;"
       }
     ]
   },
@@ -525,12 +435,12 @@
       "sysml"
     ],
     "summary": "Optional `usageDeclaration` in `ownedCrossFeature`",
-    "description": "Made `usageDeclaration` optional in the `basicUsagePrefix` alternative.",
+    "description": "Made `usageDeclaration` optional in `ownedCrossFeature`.",
     "comment": "Fix 24: Make usageDeclaration optional in ownedCrossFeature.",
     "replace": [
       {
-        "old": "ownedCrossFeature\n    : basicFeaturePrefix featureDeclaration\n    | basicUsagePrefix usageDeclaration\n    ;",
-        "new": "ownedCrossFeature\n    : basicFeaturePrefix featureDeclaration\n    | basicUsagePrefix usageDeclaration?\n    ;"
+        "old": "ownedCrossFeature\n    : basicUsagePrefix usageDeclaration\n    ;",
+        "new": "ownedCrossFeature\n    : basicUsagePrefix usageDeclaration?\n    ;"
       }
     ]
   },
@@ -745,13 +655,29 @@
     "language": [
       "sysml"
     ],
-    "summary": "Optional `usageDeclaration` in `flowDeclaration`; remove redundant alternative",
-    "description": "Made `usageDeclaration` optional and removed the redundant `flowEndMember TO flowEndMember` alternative (already covered by the preceding alternative with optional parts).",
+    "summary": "Optional `usageDeclaration` in `flowDeclaration`",
+    "description": "Made `usageDeclaration` optional, so a flow with a payload or ends only and no name parses.",
     "comment": "Fix 35: flowDeclaration \u2014 make usageDeclaration optional.",
     "replace": [
       {
-        "old": "flowDeclaration\n    : featureDeclaration valuePart? ( OF payloadFeatureMember )? ( FROM flowEndMember TO flowEndMember )?\n    | ( ALL )? flowEndMember TO flowEndMember\n    | usageDeclaration valuePart? ( OF flowPayloadFeatureMember )? ( FROM flowEndMember TO flowEndMember )?\n    | flowEndMember TO flowEndMember\n    ;",
-        "new": "flowDeclaration\n    : featureDeclaration valuePart? ( OF payloadFeatureMember )? ( FROM flowEndMember TO flowEndMember )?\n    | ( ALL )? flowEndMember TO flowEndMember\n    | usageDeclaration? valuePart? ( OF flowPayloadFeatureMember )? ( FROM flowEndMember TO flowEndMember )?\n    ;"
+        "old": "flowDeclaration\n    : usageDeclaration valuePart? ( OF flowPayloadFeatureMember )?",
+        "new": "flowDeclaration\n    : usageDeclaration? valuePart? ( OF flowPayloadFeatureMember )?"
+      }
+    ]
+  },
+  "59": {
+    "category": "Extension compatibility",
+    "language": [
+      "sysml"
+    ],
+    "summary": "Allow a payload with a value only in `payloadFeature`",
+    "description": "Added `identification? valuePart` to `payloadFeature`, so a payload with a name and a value only, or a value only, parses, as in the SysML v2 Pilot Implementation (`Payload` in `SysML.xtext`): a flow's or message's payload (`flow of v = 1 from a.x to b.y;`, `flow of = 1 \u2026`) and an accept action's payload parameter (`accept v = 1;`, `accept = 1 via p;`), which uses `payloadFeature` too. This is a departure from SysML 8.2.2.16, whose `PayloadFeature` has no such alternative.",
+    "comment": "Fix 59: PayloadFeature (SysML 8.2.2.16) requires a specialization part or a typing after the payload's name.\nThe SysML v2 Pilot Implementation also accepts a value only, with or without a name; keep that form parsing.\nPayloadParameter (accept actions, SysML 8.2.2.17.4) uses PayloadFeature, so it applies there too.\nDeparture from the specification.",
+    "expect_once": "Fix 59: payloadFeature is no longer SysML's PayloadFeature; review the patch",
+    "replace": [
+      {
+        "old": "payloadFeature\n    : identification? payloadFeatureSpecializationPart valuePart?\n",
+        "new": "payloadFeature\n    : identification? payloadFeatureSpecializationPart valuePart?\n    | identification? valuePart\n"
       }
     ]
   },

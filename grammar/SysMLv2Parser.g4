@@ -194,23 +194,11 @@ identification
 
 relationshipBody
     : SEMI
-    | LBRACE relationshipOwnedElement* RBRACE
     | LBRACE ( ownedAnnotation )* RBRACE
     ;
 
-relationshipOwnedElement
-    : ownedRelatedElement
-    | ownedAnnotation
-    ;
-
-ownedRelatedElement
-    : nonFeatureElement
-    | featureElement
-    ;
-
 dependency
-    : ( prefixMetadataAnnotation )* DEPENDENCY ( identification? FROM )? qualifiedName ( COMMA qualifiedName )* TO qualifiedName ( COMMA qualifiedName )* relationshipBody
-    | ( prefixMetadataAnnotation )* DEPENDENCY dependencyDeclaration relationshipBody
+    : ( prefixMetadataAnnotation )* DEPENDENCY dependencyDeclaration relationshipBody
     ;
 
 annotation
@@ -520,8 +508,7 @@ ownedCrossFeatureMember
     ;
 
 ownedCrossFeature
-    : basicFeaturePrefix featureDeclaration
-    | basicUsagePrefix usageDeclaration?
+    : basicUsagePrefix usageDeclaration?
     ;
 
 featureDirection
@@ -581,7 +568,7 @@ typings
     ;
 
 typedBy
-    : ( COLON | TYPED BY | DEFINED BY ) featureTyping
+    : ( COLON | DEFINED BY ) featureTyping
     ;
 
 subsettings
@@ -609,8 +596,7 @@ redefines
     ;
 
 featureTyping
-    : ( SPECIALIZATION identification? )? TYPING qualifiedName ( COLON | TYPED BY ) generalType relationshipBody
-    | ownedFeatureTyping
+    : ownedFeatureTyping
     | conjugatedPortTyping
     ;
 
@@ -791,21 +777,15 @@ successionFlow
     ;
 
 flowDeclaration
-    : featureDeclaration valuePart? ( OF payloadFeatureMember )? ( FROM flowEndMember TO flowEndMember )?
-    | ( ALL )? flowEndMember TO flowEndMember
-    | usageDeclaration? valuePart? ( OF flowPayloadFeatureMember )? ( FROM flowEndMember TO flowEndMember )?
-    ;
-
-payloadFeatureMember
-    : payloadFeature
+    : usageDeclaration? valuePart? ( OF flowPayloadFeatureMember )? ( FROM flowEndMember TO flowEndMember )?
+    | flowEndMember TO flowEndMember
     ;
 
 payloadFeature
-    : identification payloadFeatureSpecializationPart valuePart?
-    | identification valuePart
+    : identification? payloadFeatureSpecializationPart valuePart?
+    | identification? valuePart
     | ownedFeatureTyping ( ownedMultiplicity )?
     | ownedMultiplicity ownedFeatureTyping
-    | identification? payloadFeatureSpecializationPart valuePart?
     ;
 
 payloadFeatureSpecializationPart
@@ -839,19 +819,11 @@ multiplicitySubset
     ;
 
 multiplicityRange
-    : MULTIPLICITY identification? multiplicityBounds typeBody
+    : LBRACK ( multiplicityExpressionMember DOT_DOT )? multiplicityExpressionMember RBRACK
     ;
 
 ownedMultiplicity
-    : ownedMultiplicityRange
-    ;
-
-ownedMultiplicityRange
-    : multiplicityBounds
-    ;
-
-multiplicityBounds
-    : LBRACK ( multiplicityExpressionMember DOT_DOT )? multiplicityExpressionMember RBRACK
+    : multiplicityRange
     ;
 
 multiplicityExpressionMember
@@ -863,17 +835,11 @@ metaclass
     ;
 
 prefixMetadataAnnotation
-    : HASH prefixMetadataFeature
-    | HASH prefixMetadataUsage
+    : HASH prefixMetadataUsage
     ;
 
 prefixMetadataMember
-    : HASH prefixMetadataFeature
-    | HASH prefixMetadataUsage
-    ;
-
-prefixMetadataFeature
-    : ownedFeatureTyping
+    : HASH prefixMetadataUsage
     ;
 
 metadataFeature
@@ -886,23 +852,7 @@ metadataFeatureDeclaration
 
 metadataBody
     : SEMI
-    | LBRACE ( metadataBodyElement )* RBRACE
     | LBRACE ( definitionMember | metadataBodyUsageMember | aliasMember | importRule )* RBRACE
-    ;
-
-metadataBodyElement
-    : nonFeatureMember
-    | metadataBodyFeatureMember
-    | aliasMember
-    | importRule
-    ;
-
-metadataBodyFeatureMember
-    : metadataBodyFeature
-    ;
-
-metadataBodyFeature
-    : FEATURE? ( COLON_GT_GT | REDEFINES )? ownedRedefinition featureSpecializationPart? valuePart? metadataBody
     ;
 
 package

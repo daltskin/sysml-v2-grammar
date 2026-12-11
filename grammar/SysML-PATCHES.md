@@ -5,8 +5,8 @@ OMG SysML v2 KEBNF specification when translated to ANTLR4.
 
 - **Grammar version**: `2026.09.2`
 - **OMG release**: `2026-09.1`
-- **Total patches**: 54
-- **Applied**: 52
+- **Total patches**: 49
+- **Applied**: 47
 - **Skipped**: 2
 
 ## Expression scope ledger
@@ -102,7 +102,7 @@ ANTLR4's SLL prediction mode can't distinguish `qualifiedName` from `ownedFeatur
 
 ### Fix 12: Simplify `flowEnd` after feature chain merge
 
-`ownedReferenceSubsetting` now consumes dots greedily (Fix 11), so the explicit `DOT` in `flowEnd` is never reached. Simplified to `qualifiedName ( DOT qualifiedName )*`.
+`flowEnd` is `flowEndSubsetting? flowFeatureMember` (SysML 8.2.2.16): a feature chain whose last name is the flow feature, which SLL prediction can't split from the chain prefix after Fix 11. Simplified to `qualifiedName ( DOT qualifiedName )*`.
 
 **Affected rules**: flowEnd
 
@@ -125,8 +125,8 @@ Replaced the 6-alternative `definitionBodyItem` with a factored version. After `
 | 13 | Rewrite `identification` to prevent empty match | identification | Yes |
 | 14 | Optional `identification` in annotation rules | comment, documentation, textualRepresentation | Yes |
 | 16 | Optional `identification` in namespace/type/classifier declarations | namespaceDeclaration, typeDeclaration, classifierDeclaration | Yes |
-| 17 | Optional `identification` in relationship declarations | specialization, conjugation, disjoining, subclassification, featureTyping, subsetting, redefinition, typeFeaturing | Yes |
-| 18 | Optional `identification` in definitions, packages, and other declarations | multiplicitySubset, multiplicityRange, metadataFeatureDeclaration, packageDeclaration, dependencyDeclaration, definitionDeclaration | Yes |
+| 17 | Optional `identification` in relationship declarations | specialization, conjugation, disjoining, subclassification, subsetting, redefinition, typeFeaturing | Yes |
+| 18 | Optional `identification` in definitions, packages, and other declarations | multiplicitySubset, metadataFeatureDeclaration, packageDeclaration, dependencyDeclaration, definitionDeclaration | Yes |
 | 23 | Optional `usageDeclaration` and anonymous usages | usage, usageDeclaration | Yes |
 | 24 | Optional `usageDeclaration` in `ownedCrossFeature` | ownedCrossFeature | Yes |
 | 26 | Add `endFeatureUsage` rule; reorder `nonOccurrenceUsageElement` | endFeatureUsage, nonOccurrenceUsageElement | Yes |
@@ -138,7 +138,8 @@ Replaced the 6-alternative `definitionBodyItem` with a factored version. After `
 | 32 | Optional `usageDeclaration` in for-loop variables | forVariableDeclarationMember | Yes |
 | 33 | Optional `usageDeclaration` in state/transition rules | guardedSuccession, exhibitStateUsage, transitionUsage | Yes |
 | 34 | Optional `usageDeclaration` in constraint/requirement/use case | constraintUsageDeclaration, satisfyRequirementUsage, includeUseCaseUsage | Yes |
-| 35 | Optional `usageDeclaration` in `flowDeclaration`; remove redundant alternative | flowDeclaration | Yes |
+| 35 | Optional `usageDeclaration` in `flowDeclaration` | flowDeclaration | Yes |
+| 59 | Allow a payload with a value only in `payloadFeature` | payloadFeature | Yes |
 
 ### Fix 13: Rewrite `identification` to prevent empty match
 
@@ -162,13 +163,13 @@ A namespace, type or classifier may be anonymous: its `Identification` is empty 
 
 Made `identification` optional in specialization, conjugation, disjoining, subclassifier, typing, subset, redefinition, and featuring declarations.
 
-**Affected rules**: specialization, conjugation, disjoining, subclassification, featureTyping, subsetting, redefinition, typeFeaturing
+**Affected rules**: specialization, conjugation, disjoining, subclassification, subsetting, redefinition, typeFeaturing
 
 ### Fix 18: Optional `identification` in definitions, packages, and other declarations
 
 Made `identification` optional in `definitionDeclaration`, `packageDeclaration`, `multiplicitySubset`, `multiplicityRange`, `dependencyDeclaration`, `metadataFeatureDeclaration`, and `metadataUsageDeclaration`.
 
-**Affected rules**: multiplicitySubset, multiplicityRange, metadataFeatureDeclaration, packageDeclaration, dependencyDeclaration, definitionDeclaration
+**Affected rules**: multiplicitySubset, metadataFeatureDeclaration, packageDeclaration, dependencyDeclaration, definitionDeclaration
 
 ### Fix 23: Optional `usageDeclaration` and anonymous usages
 
@@ -178,7 +179,7 @@ Anonymous usages are common in SysML (e.g., `part :> Vehicle;`). Made `usageDecl
 
 ### Fix 24: Optional `usageDeclaration` in `ownedCrossFeature`
 
-Made `usageDeclaration` optional in the `basicUsagePrefix` alternative.
+Made `usageDeclaration` optional in `ownedCrossFeature`.
 
 **Affected rules**: ownedCrossFeature
 
@@ -236,77 +237,36 @@ Made `usageDeclaration` optional in `constraintUsageDeclaration`, requirement us
 
 **Affected rules**: constraintUsageDeclaration, satisfyRequirementUsage, includeUseCaseUsage
 
-### Fix 35: Optional `usageDeclaration` in `flowDeclaration`; remove redundant alternative
+### Fix 35: Optional `usageDeclaration` in `flowDeclaration`
 
-Made `usageDeclaration` optional and removed the redundant `flowEndMember TO flowEndMember` alternative (already covered by the preceding alternative with optional parts).
+Made `usageDeclaration` optional, so a flow with a payload or ends only and no name parses.
 
 **Affected rules**: flowDeclaration
+
+### Fix 59: Allow a payload with a value only in `payloadFeature`
+
+Added `identification? valuePart` to `payloadFeature`, so a payload with a name and a value only, or a value only, parses, as in the SysML v2 Pilot Implementation (`Payload` in `SysML.xtext`): a flow's or message's payload (`flow of v = 1 from a.x to b.y;`, `flow of = 1 …`) and an accept action's payload parameter (`accept v = 1;`, `accept = 1 via p;`), which uses `payloadFeature` too. This is a departure from SysML 8.2.2.16, whose `PayloadFeature` has no such alternative.
+
+**Affected rules**: payloadFeature
 
 ## Structural optimization
 
 | # | Summary | Rules | Applied |
 |---|---------|-------|---------|
-| 15 | Simplify `rootNamespace` to `packageBodyElement* EOF` | rootNamespace | Yes |
-| 19 | Simplify `packageBody` alternatives | packageBody | Yes |
+| 15 | Add `EOF` to `rootNamespace` | rootNamespace | Yes |
 | 20 | Restructure `multiplicityPart` ordering keywords | multiplicityPart | Yes |
-| 21 | Collapse redundant `resultExpressionMember` alternatives | resultExpressionMember | Yes |
 
-### Fix 15: Simplify `rootNamespace` to `packageBodyElement* EOF`
+### Fix 15: Add `EOF` to `rootNamespace`
 
-The `namespaceBodyElement*` alternative is redundant since `packageBodyElement` encompasses all valid top-level elements. `EOF` ensures the parser consumes the entire input.
+`EOF` ensures the parser consumes the entire input.
 
 **Affected rules**: rootNamespace
-
-### Fix 19: Simplify `packageBody` alternatives
-
-Removed the `namespaceBodyElement | elementFilterMember` alternative. The extension uses only `packageBodyElement*` for package bodies.
-
-**Affected rules**: packageBody
 
 ### Fix 20: Restructure `multiplicityPart` ordering keywords
 
 Made the ordering keywords (`ORDERED`, `NONUNIQUE`) combinable with `ownedMultiplicity` in a single branch.
 
 **Affected rules**: multiplicityPart
-
-### Fix 21: Collapse redundant `resultExpressionMember` alternatives
-
-The generator produces two alternatives where the second (`memberPrefix?`) subsumes the first (`memberPrefix`). Collapsed to a single alternative.
-
-**Affected rules**: resultExpressionMember
-
-## KerML/SysML merge fix
-
-| # | Summary | Rules | Applied |
-|---|---------|-------|---------|
-| 18b | Remove bare-bracket alternative from `multiplicityRange` | multiplicityRange | Yes |
-| 18c | Remove `multiplicityRange` from `ownedMultiplicity` | ownedMultiplicity | Yes |
-| 18d | Merge `typedBy` alternatives | typedBy | Yes |
-| 18e | Merge `typings` alternatives | typings | Yes |
-
-### Fix 18b: Remove bare-bracket alternative from `multiplicityRange`
-
-The KerML and SysML specs each define `MultiplicityRange`. The generator merges both into alternatives, but the bare-bracket form duplicates `ownedMultiplicityRange`, creating an ambiguity in `ownedMultiplicity`.
-
-**Affected rules**: multiplicityRange
-
-### Fix 18c: Remove `multiplicityRange` from `ownedMultiplicity`
-
-`multiplicityRange` is a declaration-level rule (starts with `MULTIPLICITY` keyword), not an inline modifier like `ownedMultiplicityRange` (bare `[bounds]`).
-
-**Affected rules**: ownedMultiplicity
-
-### Fix 18d: Merge `typedBy` alternatives
-
-KerML defines `TypedBy` with `(COLON | TYPED BY) ownedFeatureTyping`. SysML overrides with `(COLON | DEFINED BY) featureTyping`. Since `featureTyping` includes `ownedFeatureTyping`, the `COLON` prefix is ambiguous. Merged into one alternative.
-
-**Affected rules**: typedBy
-
-### Fix 18e: Merge `typings` alternatives
-
-Same issue as 18d: `ownedFeatureTyping` vs `featureTyping` in comma-separated list. `featureTyping` is the superset, so use it for both.
-
-**Affected rules**: typings
 
 ## ANTLR warning suppression
 
@@ -444,13 +404,13 @@ Skipped because the direct ``AS`` classification alternative covers the same par
 
 | # | Summary | Rules | Applied |
 |---|---------|-------|---------|
-| 52 | Remove 45 unreachable parser rules | (45 rules removed) | Yes |
+| 52 | Remove 54 unreachable parser rules | (54 rules removed) | Yes |
 
-### Fix 52: Remove 45 unreachable parser rules
+### Fix 52: Remove 54 unreachable parser rules
 
-Removed 45 parser rules unreachable from `rootNamespace`: definitions that other fixes left behind, or that no production references.
+Removed 54 parser rules unreachable from `rootNamespace`: definitions that other fixes left behind, or that no production references.
 
-**Affected rules**: (45 rules removed)
+**Affected rules**: (54 rules removed)
 
 ---
 

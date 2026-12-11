@@ -58,6 +58,7 @@ test: $(ANTLR_JAR) ## Validate grammar, parse examples, run conformance
 	$(PYTHON) scripts/ConformanceRunnerTest.py
 	$(PYTHON) scripts/ExampleRunnerTest.py
 	$(PYTHON) scripts/PatchTest.py
+	$(PYTHON) scripts/KebnfMergeTest.py
 	$(PYTHON) scripts/SdkGenerationTest.py
 	@echo "── Compiling grammar (Java target) ──"
 	@mkdir -p $(BUILD_DIR)/antlr-out
@@ -96,6 +97,11 @@ test: $(ANTLR_JAR) ## Validate grammar, parse examples, run conformance
 	SYSML_PYTHON_DIR="$(CURDIR)/$(BUILD_DIR)/antlr-python/grammar" \
 		KERML_PYTHON_DIR="$(CURDIR)/$(BUILD_DIR)/antlr-python-kerml/grammar" \
 		$(PYTHON) scripts/LexicalStructureTest.py
+	@echo ""
+	@echo "── Running SysML production regressions, both grammars (Python target) ──"
+	SYSML_PYTHON_DIR="$(CURDIR)/$(BUILD_DIR)/antlr-python/grammar" \
+		KERML_PYTHON_DIR="$(CURDIR)/$(BUILD_DIR)/antlr-python-kerml/grammar" \
+		$(PYTHON) scripts/SysMLProductionsTest.py
 	@echo ""
 	@echo "── Parsing example files (Java target) ──"
 	@mkdir -p $(BUILD_DIR)/antlr-test
