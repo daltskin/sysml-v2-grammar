@@ -3,8 +3,8 @@ name: Watch Upstream OMG Releases
 
 on:
   schedule:
-    # Run every Monday at 06:00 UTC
-    - cron: '0 6 * * 1'
+    # Run every night at 06:00 UTC
+    - cron: '0 6 * * *'
   workflow_dispatch:
 
 permissions:

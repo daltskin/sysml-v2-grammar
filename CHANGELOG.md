@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Changed
+
+- The `watch-upstream` workflow checks for a new OMG release every night (06:00 UTC) instead of weekly.
+
 ## [2026.09.3]
 
 ### Added
