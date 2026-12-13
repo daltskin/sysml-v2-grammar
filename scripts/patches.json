@@ -1111,4 +1111,20 @@
     "comment": "Fix 52: Remove unreachable parser rules\nThese rules exist in the KEBNF for metamodel type annotations but are unreachable from rootNamespace in the ANTLR4 grammar.\nThey fall into: - Merged rules (syntax folded into other rules by Fixes 11/22) - Feature chain rules (merged into qualifiedName patterns) - Metamodel wrapper passthroughs (no ANTLR4 equivalent)\nMatch rule definition: name on its own line, followed by : and body ending with ; Collapse runs of 3+ blank lines left by removals",
     "remove_unreachable_rules": true
   }
+  ,
+  "59": {
+    "category": "Extension",
+    "language": [
+      "sysml"
+    ],
+    "summary": "Allow `then` with an empty source before an action or control node in an action body",
+    "description": "The reference implementation accepts `then decide decision1;`, `then decide;` and `then merge merge1;` in an action body: the `then` has an empty source end, and the node after it is the target of the succession from the action before it (SysML 7.17.3, 7.17.4). The release BNF requires a source end after `then`, so these forms do not parse. The empty source takes the same place as the source of a shorthand.",
+    "comment": "Fix 59: actionBodyItem takes `THEN` alone before its behavior member (an action usage or a control node), like the reference grammar's EmptySuccessionMember, where the source is an empty end. The alternative with a source end is unchanged.",
+    "replace": [
+      {
+        "old": "    | ( sourceSuccessionMember )? actionBehaviorMember ( actionTargetSuccessionMember )*\n    | guardedSuccessionMember",
+        "new": "    | ( sourceSuccessionMember | THEN )? actionBehaviorMember ( actionTargetSuccessionMember )*\n    | guardedSuccessionMember"
+      }
+    ]
+  }
 }
