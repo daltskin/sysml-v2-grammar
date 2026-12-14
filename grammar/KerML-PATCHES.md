@@ -3,8 +3,8 @@
 Post-generation patches applied to the ANTLR4 grammar to fix known issues in the
 OMG KerML KEBNF specification when translated to ANTLR4.
 
-- **Grammar version**: `2026.09.3`
-- **OMG release**: `2026-09.1`
+- **Grammar version**: `2026.10.0`
+- **OMG release**: `2026-10`
 - **Total patches**: 17
 - **Applied**: 16
 - **Skipped**: 1

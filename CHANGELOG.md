@@ -2,9 +2,12 @@
 
 ## [Unreleased]
 
+## [2026.10.0]
+
 ### Changed
 
 - The `watch-upstream` workflow checks for a new OMG release daily at 06:17 UTC instead of weekly, away from top-of-hour scheduling load.
+- The SysML and KerML grammars are regenerated from OMG release `2026-10`.
 
 ## [2026.09.3]
 
