@@ -4,7 +4,7 @@
 
 ### Changed
 
-- The `watch-upstream` workflow checks for a new OMG release every night (06:00 UTC) instead of weekly.
+- The `watch-upstream` workflow checks for a new OMG release daily at 06:17 UTC instead of weekly, away from top-of-hour scheduling load.
 
 ## [2026.09.3]
 

@@ -244,7 +244,7 @@ The ANTLR4 JAR is downloaded and SHA256-verified automatically on first use.
 
 ## Upstream Tracking
 
-The `watch-upstream.yml` workflow runs nightly to check for new releases of the
+The `watch-upstream.yml` workflow runs daily at 06:17 UTC to check for new releases of the
 OMG SysML v2 specification. When a new tag is detected, it automatically opens
 a pull request with the regenerated SysML and KerML grammar files. It checks all tag pages and
 recognizes both monthly tags (`2026-09`) and dotted updates (`2026-09.1`),
