@@ -5,8 +5,8 @@ OMG SysML v2 KEBNF specification when translated to ANTLR4.
 
 - **Grammar version**: `2026.10.0`
 - **OMG release**: `2026-10`
-- **Total patches**: 47
-- **Applied**: 45
+- **Total patches**: 48
+- **Applied**: 46
 - **Skipped**: 2
 
 ## Expression scope ledger
@@ -379,12 +379,19 @@ VehicleGeometryAndCoordinateFrames.sysml uses `private attribute` inside a `->fo
 | # | Summary | Rules | Applied |
 |---|---------|-------|---------|
 | 53 | Add metadata cast expression `(as Type)` to `baseExpression` | baseExpression | No |
+| 63 | Allow `then` with an empty source before an action or control node in an action body | actionBodyItem | Yes |
 
 ### Fix 53: Add metadata cast expression `(as Type)` to `baseExpression`
 
 Skipped because the direct ``AS`` classification alternative covers the same parenthesized form without a duplicate base production.
 
 **Affected rules**: baseExpression
+
+### Fix 63: Allow `then` with an empty source before an action or control node in an action body
+
+The reference implementation accepts `then decide decision1;`, `then decide;` and `then merge merge1;` in an action body: the `then` has an empty source end, and the node after it is the target of the succession from the action before it (SysML 7.17.3, 7.17.4). The release BNF requires a source end after `then`, so these forms do not parse. The empty source takes the same place as the source of a shorthand.
+
+**Affected rules**: actionBodyItem
 
 ## Dead rule removal
 
