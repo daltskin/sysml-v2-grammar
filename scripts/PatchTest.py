@@ -86,6 +86,28 @@ class PatchSelectionTest(unittest.TestCase):
                 self.assertTrue(entry.get("language"))
                 self.assertLessEqual(set(entry["language"]), LANGUAGES)
 
+    def test_patch_file_keys_are_unique(self) -> None:
+        # json.loads keeps the last of two equal keys without a word, so a
+        # second entry numbered like an existing one would silently replace it.
+        def reject_duplicates(pairs: list[tuple[str, object]]) -> dict:
+            keys = [key for key, _ in pairs]
+            duplicates = sorted({k for k in keys if keys.count(k) > 1})
+            self.assertEqual(duplicates, [], "duplicate patch keys")
+            return dict(pairs)
+
+        text = (ROOT / "scripts" / "patches.json").read_text()
+        json.loads(text, object_pairs_hook=reject_duplicates)
+
+    def test_duplicate_patch_key_is_detected(self) -> None:
+        def reject_duplicates(pairs: list[tuple[str, object]]) -> dict:
+            keys = [key for key, _ in pairs]
+            return {k: keys.count(k) for k in keys if keys.count(k) > 1}
+
+        found = json.loads(
+            '{"59": {}, "60": {}, "59": {}}', object_pairs_hook=reject_duplicates
+        )
+        self.assertEqual(found, {"59": 2})
+
     def test_unreachable_rule_removal_is_applied_last(self) -> None:
         # Fix 52 removes the rules no other patch has made reachable.
         for language in LANGUAGES:
