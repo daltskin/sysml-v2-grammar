@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Fixed
+
+- SysML: `then` with no source is accepted before a decision, merge or action in an action body, as in SysML 7.17.4 (`then decide decision1;`, `then decide;`, `then merge merge1;`, `then action a2 { }`). Before, these did not parse.
+
 ## [2026.10.0]
 
 ### Changed
